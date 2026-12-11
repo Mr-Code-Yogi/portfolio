@@ -1,0 +1,126 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { engineeringCategoryLabel } from '@/lib/format';
+
+interface Props {
+  project: CollectionEntry<'engineering'>;
+  headingLevel?: 'h2' | 'h3';
+}
+const { project, headingLevel = 'h3' } = Astro.props;
+const d = project.data;
+const Heading = headingLevel;
+const href = `/engineering/${project.id}/`;
+const tech = d.stack.length ? d.stack : d.capabilities;
+---
+
+<article class="project">
+  <div class="project__head">
+    {
+      d.icon ? (
+        <img class="project__icon" src={d.icon} alt="" width="48" height="48" loading="lazy" decoding="async" />
+      ) : (
+        <span class="project__glyph" aria-hidden="true">
+          {d.title.slice(0, 2)}
+        </span>
+      )
+    }
+    <div>
+      <p class="project__kicker">
+        <span>{engineeringCategoryLabel[d.category]}</span>
+        <span class={`label label--${d.status}`}>{d.statusLabel}</span>
+      </p>
+      <Heading class="project__title"><a href={href}>{d.title}</a></Heading>
+      <p class="project__tagline">{d.tagline}</p>
+    </div>
+  </div>
+  <p class="project__summary">{d.summary}</p>
+  <p class="project__role"><span class="project__role-label">Role</span> {d.role}</p>
+  {
+    tech.length > 0 && (
+      <ul class="keywords" aria-label={d.stack.length ? 'Technology' : 'Capabilities'}>
+        {tech.slice(0, 7).map((t) => <li>{t}</li>)}
+      </ul>
+    )
+  }
+  <a class="link-arrow project__more" href={href}>Case study<span class="sr-only">: {d.title}</span></a>
+</article>
+
+<style>
+  .project {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    height: 100%;
+    padding: var(--s-5) 0 var(--s-6);
+    border-top: 1px solid var(--border-strong);
+  }
+  .project__head {
+    display: flex;
+    gap: var(--s-4);
+    align-items: flex-start;
+  }
+  .project__icon,
+  .project__glyph {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+  }
+  .project__glyph {
+    display: grid;
+    place-items: center;
+    background: var(--science-soft);
+    color: var(--science);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+  .project__title {
+    font-size: var(--step-2);
+    font-weight: 500;
+    line-height: 1.2;
+    margin-top: 2px;
+  }
+  .project__title a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .project__title a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .project__tagline {
+    margin-top: 2px;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .project__summary {
+    font-size: var(--step--1);
+    line-height: 1.65;
+    color: var(--text-2);
+    max-width: 60ch;
+  }
+  .project__kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-4);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .project__role {
+    font-size: var(--step--1);
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .project__role-label {
+    margin-right: var(--s-2);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .project__more {
+    margin-top: auto;
+  }
+</style>

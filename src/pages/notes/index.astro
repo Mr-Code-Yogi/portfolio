@@ -1,0 +1,140 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import { blogFeedUrl, blogUrl } from '@/data/profile';
+import { getNotes } from '@/lib/notes';
+import { formatDate } from '@/lib/format';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const { notes } = await getNotes();
+const years = [...new Set(notes.map((n) => n.date.slice(0, 4)))].filter(Boolean);
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Notes', path: '/notes/' },
+];
+---
+
+<BaseLayout
+  title="Notes"
+  description="Technical articles and research notes by Gaurav Kumar on AI, NLP, RAG, software architecture and data engineering, published on blog.mrcodeyogi.in."
+  path="/notes/"
+  schema={[breadcrumbSchema(crumbs)]}
+>
+  <link slot="head" rel="alternate" type="application/rss+xml" title="Mr Code Yogi blog" href={blogFeedUrl} />
+  <PageHeader
+    title="Notes and technical writing"
+    lede="Explanations written while learning and building: AI and NLP, retrieval-augmented generation, software architecture and data engineering. Articles live on my blog, which is their canonical home."
+    crumbs={crumbs}
+  >
+    <p class="notes-actions">
+      <a class="btn btn--small" href={blogUrl} target="_blank" rel="noopener">Open the blog <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span></a>
+      <a class="btn btn--small" href={blogFeedUrl}>RSS feed</a>
+    </p>
+  </PageHeader>
+
+  <section class="section">
+    <div class="wrap">
+      {
+        years.map((year) => (
+          <section class="note-year" aria-labelledby={`notes-${year}`}>
+            <h2 class="note-year__title mono" id={`notes-${year}`}>{year}</h2>
+            <ul class="ruled">
+              {notes
+                .filter((n) => n.date.startsWith(year))
+                .map((n) => (
+                  <li>
+                    <article class="note">
+                      <p class="note__meta">
+                        <time class="note__date mono num" datetime={n.date}>{formatDate(n.date)}</time>
+                        {n.topic && <span class="note__topic">{n.topic}</span>}
+                      </p>
+                      <h3 class="note__title" lang={/[ऀ-ॿ]/.test(n.title) ? 'hi' : undefined}>
+                        <a href={n.url} target="_blank" rel="noopener">
+                          {n.title}
+                          <span class="sr-only"> (opens on blog.mrcodeyogi.in in a new tab)</span>
+                        </a>
+                      </h3>
+                      {n.summary && <p class="note__summary">{n.summary}</p>}
+                    </article>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notes-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+  }
+  .note-year + .note-year {
+    margin-top: var(--s-7);
+  }
+  .note-year__title {
+    font-size: var(--step-2);
+    font-weight: 500;
+    color: var(--science);
+    margin-bottom: var(--s-2);
+  }
+  .note {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--s-1) var(--s-6);
+    padding-block: var(--s-4);
+  }
+  .note__meta {
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 0.2rem;
+  }
+  .note__date {
+    font-size: var(--step--2);
+    color: var(--text-2);
+  }
+  .note__topic {
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .note__title {
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .note__title a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .note__title a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .note__summary {
+    grid-column: 2;
+    max-width: 64ch;
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  @media (max-width: 640px) {
+    .note {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .note__meta {
+      grid-row: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--s-2);
+    }
+    .note__summary {
+      grid-column: 1;
+    }
+  }
+</style>

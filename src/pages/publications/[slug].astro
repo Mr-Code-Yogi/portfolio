@@ -1,0 +1,291 @@
+---
+import { getEntry, getEntries } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import AuthorList from '@/components/publications/AuthorList.astro';
+import ProjectEntry from '@/components/engineering/ProjectEntry.astro';
+import CopyScript from '@/components/ui/CopyScript.astro';
+import { getPublications } from '@/lib/content';
+import { monthYear, publicationStatusLabel, publicationTypeLabel } from '@/lib/format';
+import { absolute, breadcrumbSchema } from '@/lib/seo';
+
+export async function getStaticPaths() {
+  const pubs = await getPublications();
+  return pubs.map((pub) => ({ params: { slug: pub.id }, props: { pub } }));
+}
+
+const { pub } = Astro.props;
+const d = pub.data;
+const study = d.research ? await getEntry(d.research) : undefined;
+const projects = await getEntries(d.engineering);
+const path = `/publications/${pub.id}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Publications', path: '/publications/' },
+  { name: d.venueShort, path },
+];
+
+// Highwire Press tags for scholarly indexers: only fields we actually know.
+const citationMeta = [
+  { name: 'citation_title', content: d.title },
+  ...(d.authorListComplete ? d.authors.map((a) => ({ name: 'citation_author', content: a })) : []),
+  { name: 'citation_publication_date', content: d.month ? `${d.year}/${String(d.month).padStart(2, '0')}` : String(d.year) },
+  ...(d.type === 'workshop-paper' || d.type === 'conference-paper' ? [{ name: 'citation_conference_title', content: d.venue }] : []),
+  ...(d.type === 'book-chapter' ? [{ name: 'citation_inbook_title', content: d.venue }] : []),
+  ...(d.publisher ? [{ name: 'citation_publisher', content: d.publisher }] : []),
+  ...(d.doi ? [{ name: 'citation_doi', content: d.doi }] : []),
+  ...(d.pdf ? [{ name: 'citation_pdf_url', content: d.pdf }] : []),
+  ...(d.pages ? [{ name: 'citation_firstpage', content: d.pages.split(/[–-]/)[0] }, { name: 'citation_lastpage', content: d.pages.split(/[–-]/).pop() ?? '' }] : []),
+];
+const scholarly = d.status === 'published' && d.authorListComplete;
+const articleSchema = {
+  '@type': 'ScholarlyArticle',
+  headline: d.title,
+  name: d.title,
+  ...(d.authorListComplete
+    ? { author: d.authors.map((a) => (a === 'Gaurav Kumar' ? { '@id': 'https://mrcodeyogi.in/#person' } : { '@type': 'Person', name: a })) }
+    : { author: { '@id': 'https://mrcodeyogi.in/#person' } }),
+  datePublished: d.month ? `${d.year}-${String(d.month).padStart(2, '0')}` : String(d.year),
+  ...(d.publisher ? { publisher: { '@type': 'Organization', name: d.publisher } } : {}),
+  ...(d.doi ? { identifier: { '@type': 'PropertyValue', propertyID: 'DOI', value: d.doi }, sameAs: `https://doi.org/${d.doi}` } : {}),
+  ...(d.pages ? { pagination: d.pages } : {}),
+  isPartOf: { '@type': d.type === 'book-chapter' ? 'Book' : 'PublicationVolume', name: d.venue },
+  creativeWorkStatus: publicationStatusLabel[d.status],
+  url: absolute(path),
+};
+const resources = [
+  d.doi && { label: `DOI · ${d.doi}`, url: `https://doi.org/${d.doi}` },
+  d.url && { label: 'Publisher page', url: d.url },
+  d.pdf && { label: 'PDF', url: d.pdf },
+  d.code && { label: 'Code', url: d.code },
+  d.dataset && { label: 'Dataset', url: d.dataset },
+  d.slides && { label: 'Slides', url: d.slides },
+  d.poster && { label: 'Poster', url: d.poster },
+].filter(Boolean) as { label: string; url: string }[];
+---
+
+<BaseLayout
+  title={d.title}
+  description={d.summary.slice(0, 300)}
+  path={path}
+  ogType="article"
+  meta={scholarly ? citationMeta : []}
+  schema={[breadcrumbSchema(crumbs), articleSchema]}
+>
+  <PageHeader eyebrow={`${publicationTypeLabel[d.type]} · ${d.year}`} title={d.title} crumbs={crumbs}>
+    <div class="pub-head">
+      <AuthorList authors={d.authors} complete={d.authorListComplete} />
+      <p class="pub-head__venue"><em>{d.venue}</em>{d.pages && <>, pp. {d.pages}</>}</p>
+    </div>
+  </PageHeader>
+
+  <div class="wrap pub-detail">
+    <article class="pub-detail__main">
+      <section aria-labelledby="summary-title">
+        <h2 id="summary-title" class="pub-detail__h">Summary</h2>
+        <p class="pub-detail__summary">{d.summary}</p>
+        <p class="meta pub-detail__note">
+          Written for this site. {d.url ? 'Read the official abstract on the publisher page.' : 'The official abstract will be linked when available.'}
+        </p>
+      </section>
+
+      {
+        d.bibtex && (
+          <section aria-labelledby="cite-title" class="cite">
+            <h2 id="cite-title" class="pub-detail__h">Cite</h2>
+            <div class="bibtex">
+              <pre><code>{d.bibtex}</code></pre>
+              <button class="btn btn--small" type="button" data-copy={d.bibtex}>Copy BibTeX</button>
+              <span class="copy-status" role="status" aria-live="polite" />
+            </div>
+            <p class="meta">BibTeX as provided by the ACL Anthology.</p>
+          </section>
+        )
+      }
+
+      {
+        study && (
+          <section aria-labelledby="study-title" class="pub-detail__study">
+            <h2 id="study-title" class="pub-detail__h">Research study</h2>
+            <p>
+              <a class="link-arrow" href={`/research/${study.id}/`}>{study.data.title}</a>
+            </p>
+          </section>
+        )
+      }
+    </article>
+
+    <aside class="pub-detail__aside" aria-label="Publication details">
+      <dl class="facts">
+        <dt>Status</dt>
+        <dd><span class={`label label--${d.status}`}>{publicationStatusLabel[d.status]}</span>{d.statusNote && <span class="aside-note">{d.statusNote}</span>}</dd>
+        <dt>Type</dt>
+        <dd>{publicationTypeLabel[d.type]}</dd>
+        <dt>Date</dt>
+        <dd>{monthYear(d.year, d.month, true)}</dd>
+        {d.publisher && (<><dt>Publisher</dt><dd>{d.publisher}</dd></>)}
+        {d.series && (<><dt>Series</dt><dd>{d.series}</dd></>)}
+        {d.address && (<><dt>Location</dt><dd>{d.address}</dd></>)}
+        {d.highlight && (<><dt>Result</dt><dd>{d.highlight}</dd></>)}
+        <dt>Areas</dt>
+        <dd>{d.areas.join(', ')}</dd>
+      </dl>
+      {
+        resources.length > 0 && (
+          <ul class="resources">
+            {resources.map((r) => (
+              <li>
+                <a class="btn btn--small" href={r.url} target="_blank" rel="noopener">
+                  {r.label} <span aria-hidden="true">↗</span>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </aside>
+  </div>
+
+  {
+    projects.length > 0 && (
+      <section class="section section--tint" aria-labelledby="pub-eng">
+        <div class="wrap">
+          <p class="eyebrow">Implementation</p>
+          <h2 id="pub-eng" class="related-title">Related engineering</h2>
+          <ul class="related-grid">
+            {projects.map((p) => <li><ProjectEntry project={p} /></li>)}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+  <CopyScript />
+</BaseLayout>
+
+<style>
+  .pub-head {
+    margin-top: var(--s-5);
+    max-width: 60rem;
+  }
+  .pub-head :global(.authors) {
+    font-size: var(--step-0);
+  }
+  .pub-head__venue {
+    margin-top: var(--s-2);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .pub-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: var(--s-8);
+    padding-block: var(--s-7) var(--s-8);
+  }
+  .pub-detail__main {
+    max-width: var(--measure);
+    min-width: 0;
+  }
+  .pub-detail__main > section + section {
+    margin-top: var(--s-7);
+  }
+  .pub-detail__h {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-3);
+  }
+  .pub-detail__summary {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: 1.65;
+  }
+  .pub-detail__note {
+    margin-top: var(--s-3);
+  }
+  .bibtex pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: var(--s-4);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .bibtex {
+    margin-bottom: var(--s-2);
+  }
+  .bibtex .btn {
+    margin-top: var(--s-2);
+  }
+  .copy-status {
+    margin-left: var(--s-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--science);
+  }
+  .pub-detail__aside {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-5));
+    padding: var(--s-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .pub-detail__aside .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .pub-detail__aside dd {
+    margin-bottom: var(--s-3);
+  }
+  .aside-note {
+    display: block;
+    margin-top: var(--s-1);
+    font-size: var(--step--2);
+    color: var(--muted);
+  }
+  .resources {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    list-style: none;
+    padding: var(--s-4) 0 0;
+    border-top: 1px solid var(--border);
+  }
+  .resources .btn {
+    width: 100%;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .related-title {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-5);
+  }
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s-7);
+    list-style: none;
+    padding: 0;
+  }
+  @media (max-width: 960px) {
+    .pub-detail {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-6);
+    }
+    .pub-detail__aside {
+      position: static;
+      order: -1;
+    }
+  }
+  @media (max-width: 800px) {
+    .related-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

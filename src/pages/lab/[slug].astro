@@ -1,0 +1,54 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import Figure from '@/components/scientific/Figure.astro';
+import { getExperiments } from '@/lib/content';
+import { breadcrumbSchema } from '@/lib/seo';
+
+export async function getStaticPaths() {
+  const experiments = await getExperiments();
+  return experiments.map((experiment) => ({ params: { slug: experiment.id }, props: { experiment } }));
+}
+
+const { experiment } = Astro.props;
+const d = experiment.data;
+const { Content } = await render(experiment);
+const study = d.research ? await getEntry(d.research) : undefined;
+const path = `/lab/${experiment.id}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Lab', path: '/lab/' },
+  { name: d.id, path },
+];
+---
+
+<BaseLayout title={`${d.id}: ${d.title}`} description={d.question} path={path} schema={[breadcrumbSchema(crumbs)]}>
+  <PageHeader eyebrow={`Lab record · ${d.id}`} title={d.title} lede={d.question} crumbs={crumbs}>
+    <dl class="facts lab-facts">
+      <dt>Date</dt>
+      <dd class="mono">{d.date.toISOString().slice(0, 10)}</dd>
+      <dt>Status</dt>
+      <dd>{d.status}</dd>
+      {d.hypothesis && (<><dt>Hypothesis</dt><dd>{d.hypothesis}</dd></>)}
+      {d.dataset && (<><dt>Dataset</dt><dd>{d.dataset}</dd></>)}
+      {d.metrics.length > 0 && (<><dt>Metrics</dt><dd>{d.metrics.join(', ')}</dd></>)}
+      {d.code && (<><dt>Code</dt><dd><a href={d.code} class="link-external">{d.code}</a></dd></>)}
+      {study && (<><dt>Research</dt><dd><a href={`/research/${study.id}/`}>{study.data.title}</a></dd></>)}
+    </dl>
+  </PageHeader>
+  <div class="wrap wrap--narrow lab-body">
+    {d.figures.map((figure, i) => <Figure figure={figure} number={i + 1} />)}
+    <div class="prose"><Content /></div>
+  </div>
+</BaseLayout>
+
+<style>
+  .lab-facts {
+    margin-top: var(--s-5);
+    max-width: 48rem;
+  }
+  .lab-body {
+    padding-block: var(--s-7);
+  }
+</style>

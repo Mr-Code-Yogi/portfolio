@@ -1,0 +1,91 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import ProjectEntry from '@/components/engineering/ProjectEntry.astro';
+import { getEngineering } from '@/lib/content';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const projects = await getEngineering();
+const groups = [
+  {
+    id: 'production',
+    title: 'Production applications',
+    lede: 'Systems with real users: institutional attendance, an EV fleet platform and event apps.',
+    items: projects.filter((p) => p.data.status === 'production'),
+  },
+  {
+    id: 'research-systems',
+    title: 'Research systems and tools',
+    lede: 'Platforms, pipelines and data-collection tools built for research projects.',
+    items: projects.filter((p) => p.data.status !== 'production'),
+  },
+].filter((g) => g.items.length > 0);
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Engineering', path: '/engineering/' },
+];
+---
+
+<BaseLayout
+  title="Engineering"
+  description="Engineering work by Gaurav Kumar: verified-attendance apps (Hazri, MARCS), the MaxRyd EV fleet platform, event apps, the HistoAI research platform and source-linked knowledge-graph pipelines."
+  path="/engineering/"
+  schema={[breadcrumbSchema(crumbs)]}
+>
+  <PageHeader
+    title="Systems designed, built and run"
+    lede="Case studies of the systems I have built, from research infrastructure to applications in daily production use. For team projects, my own contribution is stated separately."
+    crumbs={crumbs}
+  >
+    <nav class="jump" aria-label="Categories">
+      {groups.map((g) => <a href={`#${g.id}`}>{g.title} <span class="mono muted">{g.items.length}</span></a>)}
+    </nav>
+  </PageHeader>
+
+  {
+    groups.map((g, i) => (
+      <section class:list={['section', i % 2 === 1 && 'section--tint']} id={g.id} aria-labelledby={`${g.id}-title`}>
+        <div class="wrap">
+          <div class="section-head">
+            <div class="section-head__text">
+              <h2 id={`${g.id}-title`}>{g.title}</h2>
+              <p class="section-head__lede">{g.lede}</p>
+            </div>
+          </div>
+          <ul class="eng-grid">
+            {g.items.map((p) => <li><ProjectEntry project={p} /></li>)}
+          </ul>
+        </div>
+      </section>
+    ))
+  }
+</BaseLayout>
+
+<style>
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-5);
+    font-size: var(--step--1);
+  }
+  .jump a {
+    display: inline-flex;
+    gap: var(--s-2);
+    align-items: center;
+    min-height: 40px;
+    font-weight: 500;
+  }
+  .eng-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 5vw, 4rem);
+    list-style: none;
+    padding: 0;
+  }
+  @media (max-width: 700px) {
+    .eng-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

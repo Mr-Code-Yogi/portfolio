@@ -1,0 +1,213 @@
+---
+import { getEntries, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import Figure from '@/components/scientific/Figure.astro';
+import { getEngineering, getPublications } from '@/lib/content';
+import { engineeringCategoryLabel } from '@/lib/format';
+import { absolute, breadcrumbSchema } from '@/lib/seo';
+
+export async function getStaticPaths() {
+  const projects = await getEngineering();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+const studies = await getEntries(d.research);
+const pubs = (await getPublications()).filter((p) => p.data.engineering.some((ref) => ref.id === project.id));
+const path = `/engineering/${project.id}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Engineering', path: '/engineering/' },
+  { name: d.title, path },
+];
+const isApp = d.category === 'mobile-application' || d.category === 'full-stack-platform';
+const playLink = d.links.find((l) => l.url.includes('play.google.com'));
+const schemaNode = isApp && playLink
+  ? {
+      '@type': 'SoftwareApplication',
+      name: d.title,
+      description: d.summary,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: d.platforms.filter((p) => p === 'Android' || p === 'iOS').join(', ') || undefined,
+      url: playLink.url,
+      ...(d.icon ? { image: absolute(d.icon) } : {}),
+      contributor: { '@id': 'https://mrcodeyogi.in/#person' },
+    }
+  : {
+      '@type': 'CreativeWork',
+      name: d.title,
+      description: d.summary,
+      creator: { '@id': 'https://mrcodeyogi.in/#person' },
+      keywords: [...d.stack, ...d.capabilities].join(', '),
+    };
+---
+
+<BaseLayout
+  title={`${d.title}: ${d.tagline}`}
+  description={d.summary.slice(0, 300)}
+  path={path}
+  ogType="article"
+  schema={[breadcrumbSchema(crumbs), schemaNode]}
+>
+  <PageHeader eyebrow={`Case study · ${engineeringCategoryLabel[d.category]}`} title={d.title} lede={d.tagline} crumbs={crumbs}>
+    {d.icon && <img slot="lead" class="case-icon" src={d.icon} alt={d.iconAlt ?? ''} width="64" height="64" />}
+  </PageHeader>
+
+  <div class="wrap case">
+    <article class="case__main">
+      <p class="case__summary">{d.summary}</p>
+      {d.team && <p class="case__team meta">Team project · my individual contribution is described below.</p>}
+      {d.figures.map((figure, i) => <Figure figure={figure} number={i + 1} />)}
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+
+    <aside class="case__aside" aria-label="Project facts">
+      <dl class="facts">
+        <dt>Role</dt>
+        <dd>{d.role}</dd>
+        <dt>Status</dt>
+        <dd><span class={`label label--${d.status}`}>{d.statusLabel}</span></dd>
+        {d.period && (<><dt>Period</dt><dd>{d.period}</dd></>)}
+        {d.organisation && (<><dt>Context</dt><dd>{d.organisation}</dd></>)}
+        {d.platforms.length > 0 && (<><dt>Platforms</dt><dd>{d.platforms.join(', ')}</dd></>)}
+        {d.stack.length > 0 && (<><dt>Technology</dt><dd><ul class="keywords">{d.stack.map((s) => <li>{s}</li>)}</ul></dd></>)}
+        {d.capabilities.length > 0 && (<><dt>Capabilities</dt><dd><ul class="keywords">{d.capabilities.map((s) => <li>{s}</li>)}</ul></dd></>)}
+      </dl>
+      {
+        d.links.length > 0 && (
+          <ul class="case__links">
+            {d.links.map((l) => (
+              <li>
+                <a class="btn btn--small" href={l.url} target="_blank" rel="noopener">
+                  {l.label} <span aria-hidden="true">↗</span>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        (studies.length > 0 || pubs.length > 0) && (
+          <div class="case__related">
+            <p class="meta">Related research</p>
+            <ul>
+              {studies.map((s) => <li><a href={`/research/${s.id}/`}>{s.data.title}</a></li>)}
+              {pubs.map((p) => <li><a href={`/publications/${p.id}/`}>{p.data.title}</a></li>)}
+            </ul>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+
+  <nav class="wrap case-nav" aria-label="More engineering">
+    <a class="link-arrow" href="/engineering/">All engineering work</a>
+  </nav>
+</BaseLayout>
+
+<style>
+  .case-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .case {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: var(--s-8);
+    padding-block: var(--s-7) var(--s-6);
+  }
+  .case__main {
+    min-width: 0;
+    max-width: 50rem;
+  }
+  .case__summary {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: 1.65;
+    max-width: var(--measure);
+  }
+  .case__team {
+    margin-top: var(--s-3);
+  }
+  .case__main .prose {
+    margin-top: var(--s-5);
+  }
+  .case__aside {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-5));
+    padding: var(--s-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .case__aside .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .case__aside dd {
+    margin-bottom: var(--s-3);
+  }
+  .case__links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    list-style: none;
+    padding: var(--s-4) 0 0;
+    border-top: 1px solid var(--border);
+  }
+  .case__links .btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .case__related {
+    margin-top: var(--s-4);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--border);
+    font-size: var(--step--1);
+  }
+  .case__related .meta {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: var(--s-2);
+  }
+  .case__related ul {
+    padding-left: 1em;
+  }
+  .case__related li + li {
+    margin-top: var(--s-2);
+  }
+  .case__related a {
+    display: inline-block;
+    padding-block: 0.3em;
+  }
+  .case-nav {
+    padding-bottom: var(--s-6);
+  }
+  @media (max-width: 960px) {
+    .case {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-6);
+    }
+    .case__aside {
+      position: static;
+      order: -1;
+    }
+  }
+  @media (max-width: 640px) {
+    .case-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+    }
+  }
+</style>

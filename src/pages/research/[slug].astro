@@ -1,0 +1,231 @@
+---
+import { getEntries, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import Figure from '@/components/scientific/Figure.astro';
+import PublicationEntry from '@/components/publications/PublicationEntry.astro';
+import ProjectEntry from '@/components/engineering/ProjectEntry.astro';
+import CopyScript from '@/components/ui/CopyScript.astro';
+import { researchAreas } from '@/data/research-areas';
+import { getResearch } from '@/lib/content';
+import { breadcrumbSchema } from '@/lib/seo';
+
+export async function getStaticPaths() {
+  const studies = await getResearch();
+  return studies.map((study) => ({ params: { slug: study.id }, props: { study } }));
+}
+
+const { study } = Astro.props;
+const d = study.data;
+const { Content, headings } = await render(study);
+const toc = headings.filter((h) => h.depth === 2);
+const pubs = await getEntries(d.publications);
+const projects = await getEntries(d.engineering);
+const theme = researchAreas.find((a) => a.id === d.theme);
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Research', path: '/research/' },
+  { name: d.shortTitle ?? d.title, path: `/research/${study.id}/` },
+];
+const description = `${d.problem} ${d.outcome ?? ''}`.trim().slice(0, 300);
+---
+
+<BaseLayout
+  title={d.shortTitle ?? d.title}
+  description={description}
+  path={`/research/${study.id}/`}
+  ogType="article"
+  schema={[
+    breadcrumbSchema(crumbs),
+    {
+      '@type': 'CreativeWork',
+      name: d.title,
+      about: d.keywords,
+      author: { '@id': 'https://mrcodeyogi.in/#person' },
+      dateCreated: String(d.year),
+      creativeWorkStatus: d.statusLabel,
+    },
+  ]}
+>
+  <PageHeader eyebrow={`Research · ${d.domain}`} title={d.title} crumbs={crumbs}>
+    <dl class="facts study-facts">
+      <dt>Status</dt>
+      <dd><span class={`label label--${d.status}`}>{d.statusLabel}</span></dd>
+      <dt>Year</dt>
+      <dd class="mono">{d.year}</dd>
+      {theme && (<><dt>Theme</dt><dd><a href={`/research/#${theme.id}`}>{theme.title}</a></dd></>)}
+      {d.affiliation && (<><dt>Affiliation</dt><dd>{d.affiliation}</dd></>)}
+      {d.collaborators && (<><dt>Team</dt><dd>{d.collaborators}</dd></>)}
+      {d.outcome && (<><dt>Outcome</dt><dd>{d.outcome}</dd></>)}
+    </dl>
+  </PageHeader>
+
+  <div class="wrap article">
+    {
+      toc.length >= 3 && (
+        <nav class="toc" aria-label="On this page">
+          <p class="meta toc__label">On this page</p>
+          <ol>
+            {d.figures.length > 0 && <li><a href="#figure-1">Figures</a></li>}
+            {toc.map((h) => (
+              <li><a href={`#${h.slug}`}>{h.text}</a></li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+    <article class="article__body">
+      <section class="summary-block" aria-label="At a glance">
+        <p class="summary-block__label meta">At a glance</p>
+        <p class="summary-block__problem">{d.problem}</p>
+        <p class="summary-block__contribution"><strong>My contribution.</strong> {d.contribution}</p>
+      </section>
+
+      {d.figures.map((figure, i) => <Figure figure={figure} number={i + 1} />)}
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {
+        d.keywords.length > 0 && (
+          <div class="article__keywords">
+            <p class="meta">Keywords</p>
+            <ul class="keywords">
+              {d.keywords.map((k) => <li>{k}</li>)}
+            </ul>
+          </div>
+        )
+      }
+    </article>
+  </div>
+
+  {
+    pubs.length > 0 && (
+      <section class="section section--tint related" aria-labelledby="related-pubs">
+        <div class="wrap">
+          <p class="eyebrow">Publication</p>
+          <h2 id="related-pubs" class="related__title">Associated publications</h2>
+          <ul class="ruled">
+            {pubs.map((p) => <li><PublicationEntry pub={p} /></li>)}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    projects.length > 0 && (
+      <section class="section related" aria-labelledby="related-eng">
+        <div class="wrap">
+          <p class="eyebrow">Implementation</p>
+          <h2 id="related-eng" class="related__title">Related engineering</h2>
+          <ul class="related__grid">
+            {projects.map((p) => <li><ProjectEntry project={p} /></li>)}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+  <CopyScript />
+</BaseLayout>
+
+<style>
+  .study-facts {
+    margin-top: var(--s-6);
+    max-width: 52rem;
+  }
+  .article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-7);
+    padding-block: var(--s-7) var(--s-8);
+  }
+  .article:has(.toc) {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+  .toc {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-5));
+    align-self: start;
+    font-size: var(--step--1);
+  }
+  .toc__label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: var(--s-3);
+  }
+  .toc ol {
+    list-style: none;
+    padding: 0;
+    border-left: 1px solid var(--border);
+  }
+  .toc a {
+    display: block;
+    padding: 0.3rem 0 0.3rem var(--s-3);
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    color: var(--accent);
+  }
+  .article__body {
+    max-width: 52rem;
+    min-width: 0;
+  }
+  .summary-block {
+    padding: var(--s-5);
+    border-left: 3px solid var(--science);
+    background: var(--surface);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .summary-block__label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: var(--s-2);
+  }
+  .summary-block__problem {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: 1.6;
+  }
+  .summary-block__contribution {
+    margin-top: var(--s-3);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .article__keywords {
+    margin-top: var(--s-7);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--border);
+  }
+  .article__keywords .meta {
+    margin-bottom: var(--s-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .related__title {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-5);
+  }
+  .related__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s-7);
+    list-style: none;
+    padding: 0;
+  }
+  @media (max-width: 960px) {
+    .article:has(.toc) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .toc {
+      position: static;
+    }
+  }
+  @media (max-width: 800px) {
+    .related__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

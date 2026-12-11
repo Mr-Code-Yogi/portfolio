@@ -1,0 +1,149 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  study: CollectionEntry<'research'>;
+  index?: number;
+  headingLevel?: 'h2' | 'h3';
+  /** full = problem / contribution / outcome; compact = homepage digest (title and outcome). */
+  variant?: 'full' | 'compact';
+}
+const { study, index, headingLevel = 'h3', variant = 'full' } = Astro.props;
+const d = study.data;
+const Heading = headingLevel;
+const href = `/research/${study.id}/`;
+---
+
+<article class:list={['study', `study--${variant}`]}>
+  <div class="study__aside">
+    {index !== undefined && <span class="study__index mono">{String(index + 1).padStart(2, '0')}</span>}
+    <span class="mono study__year num">{d.year}</span>
+    <span class={`label label--${d.status}`}>{d.statusLabel.split(' · ')[0]}</span>
+  </div>
+  <div class="study__main">
+    <p class="study__domain">{d.domain}</p>
+    <Heading class="study__title"><a href={href}>{d.title}</a></Heading>
+    {variant === 'compact' && d.outcome && <p class="study__outcome">{d.outcome}</p>}
+    {variant === 'full' && (
+    <dl class="study__facts">
+      <div>
+        <dt>Problem</dt>
+        <dd>{d.problem}</dd>
+      </div>
+      <div>
+        <dt>Contribution</dt>
+        <dd>{d.contribution}</dd>
+      </div>
+      {
+        d.outcome && (
+          <div>
+            <dt>Outcome</dt>
+            <dd>{d.outcome}</dd>
+          </div>
+        )
+      }
+    </dl>
+    )}
+    <a class="link-arrow" href={href}>Read the study<span class="sr-only">: {d.title}</span></a>
+  </div>
+</article>
+
+<style>
+  .study {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--s-3) var(--s-6);
+    padding-block: var(--s-6);
+  }
+  .study__aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  .study--compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-2);
+    padding-block: var(--s-5) var(--s-6);
+  }
+  .study--compact .study__aside {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+  .study--compact .study__year {
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .study--compact .study__title {
+    margin-bottom: var(--s-2);
+  }
+  .study__outcome {
+    margin-bottom: var(--s-3);
+    max-width: 56ch;
+    font-size: var(--step--1);
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  .study__domain {
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .study__index {
+    font-size: var(--step--2);
+    color: var(--science);
+  }
+  .study__year {
+    font-size: var(--step-1);
+    font-weight: 500;
+    color: var(--text);
+  }
+  .study__title {
+    font-size: var(--step-2);
+    font-weight: 500;
+    line-height: 1.25;
+    margin: var(--s-1) 0 var(--s-4);
+    max-width: 40ch;
+    text-wrap: pretty;
+  }
+  .study__title a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .study__title a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .study__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+    margin-bottom: var(--s-4);
+  }
+  .study__facts dt {
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: var(--s-1);
+  }
+  .study__facts dd {
+    font-size: var(--step--1);
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  @media (max-width: 900px) {
+    .study__facts {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-3);
+    }
+  }
+  @media (max-width: 640px) {
+    .study {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .study__aside {
+      flex-direction: row;
+      align-items: baseline;
+      gap: var(--s-3);
+    }
+  }
+</style>

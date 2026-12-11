@@ -268,6 +268,10 @@
     .project-card__header > div:first-child { min-width: 0; }
     [data-theme="dark"] .project-card__header { background: var(--dm-bg-3); border-color: var(--dm-border); }
     .project-icon { width: 38px; height: 38px; background: var(--indigo-muted); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .project-icon--app { background: transparent; overflow: hidden; border-radius: 9px; box-shadow: 0 0 0 1px var(--ivory-border); }
+    .project-icon--app img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .apps-header { margin-top: 4rem; }
+    .project-card--wide { grid-column: 1 / -1; }
     .project-card__body { padding: 1.75rem; }
     .project-card__title { font-family: var(--font-serif); font-size: 1.08rem; color: var(--navy); margin-bottom: 3px; }
     .project-card__subtitle { font-size: 0.72rem; color: var(--warm-gray); font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.85rem; overflow-wrap: anywhere; }
@@ -752,55 +756,114 @@
             <div class="skill-group__tags"><span class="tag">Flutter</span><span class="tag">Firebase</span><span class="tag">TFLite</span><span class="tag">MongoDB</span></div>
           </div>
         </div>
+      </div>
 
-        <div class="project-card">
+      <!-- Published Mobile Apps -->
+      <div class="section-header apps-header">
+        <span class="section-label">Shipped to Production</span>
+        <h2>Published Mobile Apps</h2>
+        <p style="font-size: 0.88rem; color: var(--slate-light); max-width: 560px; margin-top: 0.5rem;">Mobile applications I have built and shipped to production on Android and iOS, including apps published under Ved Trust Foundation.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="project-card project-card--wide">
           <div class="project-card__header">
             <div style="display: flex; align-items: center; gap: 1rem;">
-              <div class="project-icon">◉</div>
+              <div class="project-icon project-icon--app"><img src="https://play-lh.googleusercontent.com/mFq-viE8IWiD8d30qvdfEA37imm1mhssK5P6rVEQDQZNtV0naBwRtegSeVC5tDWSoHcIIpWfhH9jGRLJZFGkSw=s128" alt="Hazri app icon" width="38" height="38" loading="lazy"></div>
               <div>
-                <h3 class="project-card__title">Contactless Fingerprint Matching</h3>
-                <p class="project-card__subtitle">UIDAI Open Innovation Proposal</p>
+                <h3 class="project-card__title">Hazri — Smart Attendance</h3>
+                <p class="project-card__subtitle">Android · iOS · SaaS · Classroom Attendance</p>
               </div>
             </div>
+            <span class="pub-card__badge pub-card__badge--featured">Live · SaaS</span>
           </div>
           <div class="project-card__body">
-            <p class="project-card__desc">Dual biometric system: contactless fingerprint capture with database matching and confidence scoring; real-time liveness detection classifying face input as real or spoofed. Full mobile-side development integrating Flask API endpoints.</p>
-            <div class="skill-group__tags"><span class="tag">React Native</span><span class="tag">Face Recognition</span><span class="tag">Flask</span><span class="tag">Computer Vision</span></div>
+            <p class="project-card__desc">Multi-layer verified classroom attendance offered as a SaaS product for institutions on Android and iOS. A student's attendance is accepted only when several independent checks pass: GPS location confirms they are on campus, beacon proximity confirms they are in the classroom, and face recognition with liveness detection confirms identity. Anti-spoofing, including screen moiré detection, rejects photos or videos replayed from another screen.</p>
+            <p style="font-size: 0.82rem; color: var(--indigo); margin-bottom: 0.75rem; font-style: italic;">→ Offered to institutions as a SaaS product on Android and iOS</p>
+            <div class="skill-group__tags" style="margin-bottom: 1rem;"><span class="tag">Face Recognition</span><span class="tag">Liveness Detection</span><span class="tag">Anti-Spoofing</span><span class="tag">Moiré Detection</span><span class="tag">Beacon Proximity</span><span class="tag">GPS Geofencing</span><span class="tag">SaaS</span></div>
+            <a href="https://play.google.com/store/apps/details?id=org.hazri.app" class="btn btn--outline btn--sm" target="_blank" rel="noopener">▶ Get it on Google Play</a>
           </div>
         </div>
 
         <div class="project-card">
           <div class="project-card__header">
             <div style="display: flex; align-items: center; gap: 1rem;">
-              <div class="project-icon">⊞</div>
+              <div class="project-icon project-icon--app"><img src="https://play-lh.googleusercontent.com/rVJzJxy5_pvNXz88fOdUTTpGPeuXkeKpFuezvX-hc0ooJt0XS8U7f7xJQoLcndGma1Vkrizw3VO9DgHi05f9Dw=s128" alt="MaxRyd app icon" width="38" height="38" loading="lazy"></div>
               <div>
-                <h3 class="project-card__title">Astrowala.world — Mobile LMS</h3>
-                <p class="project-card__subtitle">Vedic Astrology Learning Platform</p>
+                <h3 class="project-card__title">MaxRyd — EV Fleet &amp; Driver Platform</h3>
+                <p class="project-card__subtitle">Rider App · Admin Panel · Backend · Production Ownership</p>
               </div>
             </div>
+            <span class="pub-card__badge pub-card__badge--featured">Live · Full-Stack</span>
           </div>
           <div class="project-card__body">
-            <p class="project-card__desc">React Native Android application for Vedic astrology and spiritual learning. Implements live class discovery, course access management, and expert astrologer interaction. Developed as part of IKS+AI research initiative at SRHU.</p>
-            <div class="skill-group__tags"><span class="tag">React Native</span><span class="tag">Vedic AI</span><span class="tag">IKS</span><span class="tag">Mobile LMS</span></div>
+            <p class="project-card__desc">Live platform for electric vehicle fleet operations and driver management. Drivers use the Rider app to monitor battery swaps, manage weekly or monthly subscriptions, track vehicle health, pay in-app and raise support tickets; operators run the fleet from an admin panel backed by shared backend services. I took over the platform from a previous developer and now own it end to end: re-architecting the application, resolving issues across the app, admin UI and backend, improving the Razorpay payment integration, working on the Upgrid integration for battery swapping and battery management, and extending rider and vehicle management, while maintaining the live system in production.</p>
+            <p style="font-size: 0.82rem; color: var(--indigo); margin-bottom: 0.75rem; font-style: italic;">→ Took over the live platform and own it end to end, from development to production, including real-time production support</p>
+            <div class="skill-group__tags" style="margin-bottom: 1rem;"><span class="tag">Flutter</span><span class="tag">React</span><span class="tag">Next.js</span><span class="tag">Node.js</span><span class="tag">Razorpay</span><span class="tag">Upgrid</span><span class="tag">Re-architecture</span><span class="tag">Production Support</span></div>
+            <a href="https://play.google.com/store/apps/details?id=com.maxryd.app" class="btn btn--outline btn--sm" target="_blank" rel="noopener">▶ Get it on Google Play</a>
           </div>
         </div>
 
         <div class="project-card">
           <div class="project-card__header">
             <div style="display: flex; align-items: center; gap: 1rem;">
-              <div class="project-icon">⊛</div>
+              <div class="project-icon project-icon--app"><img src="https://play-lh.googleusercontent.com/9j184L2s7-D7U7pqhU6RX_EXOLMOB6Cv_rURP4lB85qGSTURBLudl_bkTTj400oSM8AtYW5U2sY3NSV0OPY4KQ=s128" alt="MARCS app icon" width="38" height="38" loading="lazy"></div>
               <div>
-                <h3 class="project-card__title">AB PM-JAY Auto-Adjudication</h3>
-                <p class="project-card__subtitle">NHA · IndiaAI Mission · IISc Bengaluru</p>
+                <h3 class="project-card__title">MARCS — Mass Attendance</h3>
+                <p class="project-card__subtitle">Classroom Attendance · SRHU, Jolly Grant, Dehradun</p>
               </div>
             </div>
+            <span class="pub-card__badge pub-card__badge--featured">Live</span>
           </div>
           <div class="project-card__body">
-            <p class="project-card__desc">AI-based health insurance claims adjudication system for the NHA IndiaAI Mission Hackathon. Clinical document classification and structured information extraction from medical records using NLP and document AI techniques.</p>
-            <div class="skill-group__tags"><span class="tag">Document Classification</span><span class="tag">Information Extraction</span><span class="tag">NLP</span><span class="tag">Healthcare AI</span></div>
+            <p class="project-card__desc">Classroom attendance system built for Swami Rama Himalayan University (SRHU), Jolly Grant, Dehradun, replacing manual roll calls in large classes. Attendance is verified on several layers: GPS location, beacon proximity to the classroom, face recognition with liveness detection, and anti-spoofing with screen moiré detection to block proxy attendance.</p>
+            <p style="font-size: 0.82rem; color: var(--indigo); margin-bottom: 0.75rem; font-style: italic;">→ Deployed for classroom attendance at SRHU</p>
+            <div class="skill-group__tags" style="margin-bottom: 1rem;"><span class="tag">Face Recognition</span><span class="tag">Liveness Detection</span><span class="tag">Anti-Spoofing</span><span class="tag">Beacon Proximity</span><span class="tag">GPS Geofencing</span><span class="tag">EdTech</span></div>
+            <a href="https://play.google.com/store/apps/details?id=pro.myrollcall.srhu_attendance" class="btn btn--outline btn--sm" target="_blank" rel="noopener">▶ Get it on Google Play</a>
+          </div>
+        </div>
+
+        <div class="project-card">
+          <div class="project-card__header">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="project-icon project-icon--app"><img src="https://play-lh.googleusercontent.com/lspO8Vg4pyJhwOWYe-Rx3yzqrZivLJlyUAlienotLO9biD5SxSQsd7d8Ztll1bOA_YM-aSE0vt1Wprd9pp3d8Q=s128" alt="Summit Sphare app icon" width="38" height="38" loading="lazy"></div>
+              <div>
+                <h3 class="project-card__title">Summit Sphare</h3>
+                <p class="project-card__subtitle">Android · iOS · WSDM 2026 Event App</p>
+              </div>
+            </div>
+            <span class="pub-card__badge pub-card__badge--featured">Live</span>
+          </div>
+          <div class="project-card__body">
+            <p class="project-card__desc">Companion app for summits and large events, giving participants access to agendas, sessions, speakers and announcements from their phone. Deployed for the World Summit on Disaster Management 2026, a three-day international summit of researchers, scientists, policymakers and practitioners with keynotes, technical sessions, poster presentations and exhibitions.</p>
+            <p style="font-size: 0.82rem; color: var(--indigo); margin-bottom: 0.75rem; font-style: italic;">→ Event app used at <a href="https://wsdm.co.in/" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">World Summit on Disaster Management (WSDM) 2026</a>, Dehradun · 28–30 Nov 2026 · Knowledge partner: IIT Roorkee</p>
+            <div class="skill-group__tags" style="margin-bottom: 1rem;"><span class="tag">Android</span><span class="tag">iOS</span><span class="tag">Event Management</span><span class="tag">Disaster Management</span></div>
+            <a href="https://play.google.com/store/apps/details?id=com.vtrust.summitsphere" class="btn btn--outline btn--sm" target="_blank" rel="noopener">▶ Get it on Google Play</a>
+          </div>
+        </div>
+
+        <div class="project-card">
+          <div class="project-card__header">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="project-icon project-icon--app"><img src="https://play-lh.googleusercontent.com/SNHujHh3mQXhfpfCsjX03HdqCuCi5h9SJJESQWQYW61H5KERQar0gvkG2zMfXRxABtHI8S-9eMi9i9aXtd3DsA=s128" alt="CONE app icon" width="38" height="38" loading="lazy"></div>
+              <div>
+                <h3 class="project-card__title">CONE — Conference Management</h3>
+                <p class="project-card__subtitle">Android · iOS · Event Platform</p>
+              </div>
+            </div>
+            <span class="pub-card__badge pub-card__badge--featured">Live</span>
+          </div>
+          <div class="project-card__body">
+            <p class="project-card__desc">Mobile app for running academic conferences end to end: programme and session schedules, speaker and participant information, and event updates for attendees in one place.</p>
+            <div class="skill-group__tags" style="margin-bottom: 1rem;"><span class="tag">Android</span><span class="tag">iOS</span><span class="tag">Conference Management</span></div>
+            <a href="https://play.google.com/store/apps/details?id=com.usstc.usstc_conferenc" class="btn btn--outline btn--sm" target="_blank" rel="noopener">▶ Get it on Google Play</a>
           </div>
         </div>
       </div>
+
+      <p style="margin-top: 1.75rem; text-align: center;">
+        <a href="https://play.google.com/store/apps/developer?id=Ved+Trust+Foundation" class="btn btn--primary btn--sm" target="_blank" rel="noopener">View all apps on Google Play →</a>
+      </p>
     </div>
   </section>
 </div>

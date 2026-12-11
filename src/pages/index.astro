@@ -1,0 +1,704 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PublicationEntry from '@/components/publications/PublicationEntry.astro';
+import ResearchEntry from '@/components/research/ResearchEntry.astro';
+import ProjectEntry from '@/components/engineering/ProjectEntry.astro';
+import { profile, profileLinks } from '@/data/profile';
+import { researchAreas } from '@/data/research-areas';
+import { updates } from '@/data/record';
+import { featuredNoteUrls } from '@/data/notes-snapshot';
+import { getEngineering, getPublications, getResearch } from '@/lib/content';
+import { getNotes } from '@/lib/notes';
+import { formatDate } from '@/lib/format';
+
+const research = (await getResearch()).filter((r) => r.data.featured);
+const publications = (await getPublications()).filter((p) => p.data.featured);
+const engineering = await getEngineering();
+const featuredEngineering = engineering.filter((e) => e.data.featured).slice(0, 4);
+const productionCount = engineering.filter((e) => e.data.status === 'production').length;
+const { notes } = await getNotes();
+const featuredNotes = featuredNoteUrls
+  .map((url) => notes.find((n) => n.url === url))
+  .filter((n): n is NonNullable<typeof n> => Boolean(n));
+const researchTitles = new Map(research.map((r) => [r.id, r.data.shortTitle ?? r.data.title]));
+const engineeringTitles = new Map(engineering.map((e) => [e.id, e.data.title]));
+
+const evidence = [
+  {
+    figure: '3rd / 47',
+    label: 'systems at SemEval-2026 Task 4, narrative similarity',
+    href: '/research/narrative-similarity/',
+  },
+  {
+    figure: '75%',
+    label: 'test accuracy, against a 78% human-annotator ceiling',
+    href: '/research/narrative-similarity/#figure-2',
+  },
+  {
+    figure: '3 + 1',
+    label: 'papers published in 2026 (two in the ACL Anthology, one with Springer) plus one presented at MBCC',
+    href: '/publications/',
+  },
+  {
+    figure: String(productionCount),
+    label: 'applications in production, from SaaS to an EV fleet platform',
+    href: '/engineering/',
+  },
+];
+---
+
+<BaseLayout
+  title={`${profile.name} · ${profile.positioning}`}
+  description={`${profile.name}: ${profile.designation.title} at the ${profile.designation.unit}, ${profile.designation.institution}. Research in NLP, knowledge-grounded AI and applied intelligent systems; engineering from research platforms to production apps.`}
+  path="/"
+  ogType="profile"
+  schema={[{ '@type': 'ProfilePage', '@id': 'https://mrcodeyogi.in/#profile', mainEntity: { '@id': 'https://mrcodeyogi.in/#person' } }]}
+>
+  <script slot="head" is:inline>
+    // Old single-page anchors (e.g. /#publications) now live on their own pages.
+    (function () {
+      var map = { '#research': '/research/', '#publications': '/publications/', '#projects': '/engineering/', '#teaching': '/about/#teaching', '#cv': '/cv/', '#about': '/about/' };
+      var target = map[window.location.hash];
+      if (target) window.location.replace(target);
+    })();
+  </script>
+
+  <!-- 1 · Introduction: identity → focus → intro → affiliation → actions → profiles -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <p class="hero__role">{profile.positioning}</p>
+        <h1 id="hero-title" class="hero__name">{profile.name}</h1>
+        <p class="hero__focus">{profile.focus.join(' · ')}</p>
+        <p class="hero__intro">{profile.intro}</p>
+        <p class="hero__affiliation">
+          <span><span class="hero__title">{profile.designation.title}</span> <span class="muted">· since {profile.designation.since}</span></span>
+          <span>{profile.designation.unit}, {profile.designation.institution}, Dehradun</span>
+        </p>
+        <div class="btn-row btn-row--stack-sm hero__actions">
+          <a class="btn btn--primary" href="/research/">Explore research</a>
+          <a class="btn" href="/engineering/">View engineering work</a>
+        </div>
+        <ul class="hero__links" aria-label="CV and profiles">
+          <li><a href={profile.cvPdf} download>CV <span class="hero__fmt">PDF</span></a></li>
+          {
+            profileLinks
+              .filter((l) => !l.label.startsWith('ACL'))
+              .map((l) => (
+                <li>
+                  <a href={l.url} rel="me noopener" target="_blank" class="link-external">
+                    {l.label}
+                    <span class="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))
+          }
+          <li><a href={`mailto:${profile.email}`}>Email</a></li>
+        </ul>
+      </div>
+      <figure class="hero__portrait">
+        <picture>
+          <source srcset={profile.photo.webpSrcset} sizes="(max-width: 900px) 112px, 300px" type="image/webp" />
+          <img
+            src={profile.photo.jpg}
+            alt={profile.photo.alt}
+            width={profile.photo.width}
+            height={profile.photo.height}
+            fetchpriority="high"
+            decoding="async"
+          />
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2 · Evidence strip -->
+  <section class="evidence" aria-label="Research highlights">
+    <ul class="wrap evidence__list">
+      {
+        evidence.map((e) => (
+          <li>
+            <a href={e.href}>
+              <span class="evidence__figure">{e.figure}</span>
+              <span class="evidence__label">{e.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- 3 · Research directions -->
+  <section class="section" aria-labelledby="directions-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 id="directions-title">Four questions that connect the work</h2>
+        </div>
+        <a class="link-arrow" href="/research/">Research agenda</a>
+      </div>
+      <ol class="directions">
+        {
+          researchAreas.map((area, i) => (
+            <li class="direction">
+              <span class="direction__num mono">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="direction__title">{area.title}</h3>
+              <p class="direction__summary">{area.summary}</p>
+              <p class="direction__question">{area.questions[0]}</p>
+              <p class="direction__links">
+                <span class="direction__via">Pursued in</span>{' '}
+                {[
+                  ...area.research.map((id) => ({ href: `/research/${id}/`, label: researchTitles.get(id) ?? id })),
+                  ...area.engineering.map((id) => ({ href: `/engineering/${id}/`, label: engineeringTitles.get(id) ?? id })),
+                ].map((l, j, all) => (
+                  <>
+                    <a href={l.href}>{l.label}</a>
+                    {j < all.length - 1 && ' · '}
+                  </>
+                ))}
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4 · Selected research -->
+  <section class="section section--tint" aria-labelledby="research-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 id="research-title">Studies and their outcomes</h2>
+        </div>
+        <a class="link-arrow" href="/research/">All research</a>
+      </div>
+      <ul class="studies-grid">
+        {research.map((study) => <li><ResearchEntry study={study} variant="compact" /></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5 · Selected publications -->
+  <section class="section" aria-labelledby="pubs-title">
+    <div class="wrap">
+      <div class="grid-12">
+        <div class="pubs-intro">
+          <h2 id="pubs-title">Scholarly record</h2>
+          <p class="section-head__lede">Each entry states its real status: published, presented or forthcoming.</p>
+          <p><a class="link-arrow" href="/publications/">Publication library</a></p>
+        </div>
+        <ul class="ruled pubs-list">
+          {publications.map((pub) => <li><PublicationEntry pub={pub} variant="compact" /></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Selected engineering -->
+  <section class="section section--tint" aria-labelledby="eng-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 id="eng-title">Systems built and running</h2>
+          <p class="section-head__lede">Research platforms, AI pipelines and production applications, with my role stated for each.</p>
+        </div>
+        <a class="link-arrow" href="/engineering/">All engineering work</a>
+      </div>
+      <ul class="eng-grid">
+        {featuredEngineering.map((p) => <li><ProjectEntry project={p} /></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7 · Recent activity + notes -->
+  <section class="section" aria-label="Recent activity and notes">
+    <div class="wrap grid-12">
+      <div class="activity">
+        <h2>Timeline</h2>
+        <ol class="timeline">
+          {
+            updates.map((u) => (
+              <li>
+                <span class="timeline__when mono">{u.when}</span>
+                <span class="timeline__kind meta">{u.kind}</span>
+                <p class="timeline__text">{u.href ? <a href={u.href}>{u.text}</a> : u.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="notes">
+        <h2>Writing</h2>
+        <ul class="ruled notes__list">
+          {
+            featuredNotes.map((n) => (
+              <li>
+                <a href={n.url} target="_blank" rel="noopener" class="note-link">
+                  <span class="meta">{formatDate(n.date)} · {n.topic}</span>
+                  <span class="note-link__title">{n.title}</span>
+                  <span class="sr-only"> (opens on blog.mrcodeyogi.in in a new tab)</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="notes__more"><a class="link-arrow" href="/notes/">All notes</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · Collaboration -->
+  <section class="section collab" aria-labelledby="collab-title">
+    <div class="wrap grid-12">
+      <div class="collab__text">
+        <h2 id="collab-title">Open to research collaboration and doctoral opportunities</h2>
+        <p class="lede">
+          I welcome conversations about NLP and LLM evaluation, knowledge-grounded document intelligence, applied AI for
+          Indian Knowledge Systems, research engineering, and teaching roles in AI and computer science.
+        </p>
+      </div>
+      <div class="collab__actions">
+        <a class="btn btn--primary" href={`mailto:${profile.email}`}>Email {profile.email}</a>
+        <a class="btn" href="/contact/">Contact details</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* Hero: a composed academic profile, not a landing page */
+  .hero {
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(2.5rem, 5vw, 3.75rem);
+  }
+  .hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+    grid-template-areas: 'text portrait';
+    gap: clamp(2rem, 7vw, 6rem);
+    align-items: start;
+  }
+  .hero__text {
+    grid-area: text;
+    max-width: 46rem;
+  }
+  .hero__role {
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--science);
+  }
+  .hero__name {
+    margin-top: var(--s-2);
+    font-size: clamp(2.6rem, 2rem + 3.4vw, 4.25rem);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  .hero__focus {
+    margin-top: var(--s-3);
+    font-size: var(--step-0);
+    color: var(--text-2);
+  }
+  .hero__intro {
+    margin-top: var(--s-5);
+    max-width: 56ch;
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.375rem);
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .hero__affiliation {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--border);
+    max-width: 56ch;
+    font-size: var(--step--1);
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  .hero__title {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .hero__actions {
+    margin-top: var(--s-6);
+  }
+  .hero__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-5);
+    margin-top: var(--s-5);
+    padding: 0;
+    list-style: none;
+    font-size: var(--step--1);
+  }
+  .hero__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: 32px;
+    color: var(--text-2);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.3em;
+    transition: color var(--dur), text-decoration-color var(--dur);
+  }
+  .hero__links a:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+  .hero__fmt {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--muted);
+  }
+  .hero__portrait {
+    grid-area: portrait;
+    justify-self: end;
+    width: 100%;
+  }
+  .hero__portrait img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: center 20%;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  @media (max-width: 900px) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'portrait' 'text';
+      gap: var(--s-5);
+    }
+    .hero__portrait {
+      justify-self: start;
+      width: 112px;
+    }
+  }
+
+  /* Evidence strip */
+  .evidence {
+    border-block: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .evidence__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    list-style: none;
+  }
+  .evidence__list li + li {
+    border-left: 1px solid var(--border);
+  }
+  .evidence__list a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    height: 100%;
+    padding: var(--s-5) var(--s-5) var(--s-5) 0;
+    text-decoration: none;
+  }
+  .evidence__list li + li a {
+    padding-left: var(--s-5);
+  }
+  .evidence__figure {
+    font-family: var(--font-serif);
+    font-size: var(--step-3);
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--text);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .evidence__label {
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  .evidence__list a:hover .evidence__figure {
+    color: var(--accent);
+  }
+  @media (max-width: 900px) {
+    .evidence__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* li + li:nth-child(3) matches the specificity of the li + li rules it overrides. */
+    .evidence__list li + li:nth-child(3) {
+      border-left: 0;
+    }
+    .evidence__list li + li:nth-child(3) a {
+      padding-left: 0;
+    }
+    .evidence__list li:nth-child(n + 3) {
+      border-top: 1px solid var(--border);
+    }
+  }
+  @media (max-width: 480px) {
+    /* One compact row per figure: number on the left, label on the right. */
+    .evidence__list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .evidence__list li + li {
+      border-left: 0;
+      border-top: 1px solid var(--border);
+    }
+    .evidence__list a,
+    .evidence__list li + li a {
+      display: grid;
+      grid-template-columns: 6.25rem minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--s-3);
+      padding: var(--s-4) 0;
+    }
+    .evidence__figure {
+      font-size: var(--step-2);
+    }
+  }
+
+  /* Research directions */
+  .directions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 5vw, 4rem);
+    list-style: none;
+    padding: 0;
+  }
+  .direction {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: var(--s-4);
+    padding-block: var(--s-5) var(--s-6);
+    border-top: 1px solid var(--border-strong);
+  }
+  .direction > :not(.direction__num) {
+    grid-column: 2;
+  }
+  .direction__num {
+    grid-row: 1 / span 4;
+    font-size: var(--step--1);
+    color: var(--science);
+    padding-top: 0.3rem;
+  }
+  .direction__title {
+    font-size: var(--step-2);
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+  .direction__summary {
+    margin-top: var(--s-2);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .direction__question {
+    margin-top: var(--s-3);
+    padding-left: var(--s-3);
+    border-left: 2px solid var(--science);
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--text);
+  }
+  .direction__links {
+    margin-top: var(--s-4);
+    font-size: var(--step--1);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .direction__via {
+    color: var(--muted);
+  }
+  .direction__links a {
+    color: var(--text-2);
+    text-decoration-color: var(--border-strong);
+  }
+  .direction__links a:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+  @media (max-width: 800px) {
+    .directions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    /* Number sits above the title so the text can use the full width. */
+    .direction {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .direction > :not(.direction__num) {
+      grid-column: 1;
+    }
+    .direction__num {
+      grid-row: auto;
+      padding-top: 0;
+      margin-bottom: var(--s-1);
+    }
+  }
+
+  /* Selected studies */
+  .studies-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 5vw, 4rem);
+    list-style: none;
+    padding: 0;
+  }
+  .studies-grid > li {
+    border-top: 1px solid var(--border-strong);
+  }
+  @media (max-width: 800px) {
+    .studies-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Publications */
+  .pubs-intro {
+    grid-column: span 4;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-6));
+  }
+  @media (max-width: 900px) {
+    .pubs-intro {
+      position: static;
+    }
+  }
+  .pubs-intro p:last-child {
+    margin-top: var(--s-4);
+  }
+  .pubs-list {
+    grid-column: 5 / -1;
+  }
+
+  /* Engineering */
+  .eng-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 5vw, 4rem);
+    list-style: none;
+    padding: 0;
+  }
+  @media (max-width: 800px) {
+    .eng-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Activity + notes */
+  .activity {
+    grid-column: span 7;
+  }
+  .notes {
+    grid-column: 9 / -1;
+  }
+  .activity h2,
+  .notes h2 {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-5);
+  }
+  .timeline {
+    list-style: none;
+    padding: 0;
+    border-left: 1px solid var(--border-strong);
+  }
+  .timeline li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 0 var(--s-4);
+    padding: 0 0 var(--s-5) var(--s-5);
+  }
+  .timeline li::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 0.45rem;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1.5px solid var(--science);
+  }
+  .timeline__when {
+    font-size: var(--step--1);
+    color: var(--text);
+  }
+  .timeline__kind {
+    grid-column: 1;
+  }
+  .timeline__text {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .timeline__text a {
+    color: var(--text);
+    text-decoration-color: var(--border-strong);
+  }
+  .timeline__text a:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+  @media (max-width: 480px) {
+    .timeline li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .timeline__text {
+      grid-column: 1;
+      grid-row: auto;
+      margin-top: var(--s-1);
+    }
+  }
+  .note-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    padding-block: var(--s-4);
+    text-decoration: none;
+  }
+  .note-link__title {
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--text);
+  }
+  .note-link:hover .note-link__title {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .notes__more {
+    margin-top: var(--s-4);
+  }
+
+  /* Collaboration */
+  .collab {
+    background: var(--surface);
+  }
+  .collab__text {
+    grid-column: span 7;
+  }
+  .collab__text h2 {
+    max-width: 30ch;
+  }
+  .collab__text .lede {
+    margin-top: var(--s-4);
+    max-width: 60ch;
+  }
+  .collab__actions {
+    grid-column: 9 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    align-self: center;
+  }
+  .collab__actions .btn {
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+</style>

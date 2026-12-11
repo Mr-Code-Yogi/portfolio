@@ -1,0 +1,19 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+---
+
+<BaseLayout title="Page not found" description="The requested page does not exist." path="/404/" noindex>
+  <PageHeader eyebrow="404" title="Page not found" lede="This page has moved or never existed. The site was reorganised into separate pages for research, publications and engineering." />
+  <section class="section">
+    <div class="wrap">
+      <ul class="btn-row" style="list-style: none; padding: 0;">
+        <li><a class="btn btn--primary" href="/">Home</a></li>
+        <li><a class="btn" href="/research/">Research</a></li>
+        <li><a class="btn" href="/publications/">Publications</a></li>
+        <li><a class="btn" href="/engineering/">Engineering</a></li>
+        <li><a class="btn" href="/cv/">CV</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,98 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import { getExperiments } from '@/lib/content';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const experiments = await getExperiments();
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Lab', path: '/lab/' },
+];
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<BaseLayout
+  title="Research lab"
+  description="Lab notebook of Gaurav Kumar: experiment records with research questions, configurations, metrics and reproducibility notes."
+  path="/lab/"
+  schema={[breadcrumbSchema(crumbs)]}
+  noindex={experiments.length === 0}
+>
+  <PageHeader
+    title="Research lab notebook"
+    lede="A public record of experiments: the question asked, the setup used, what was measured and what was observed. Every entry links to its data or code where those can be shared."
+    crumbs={crumbs}
+  />
+
+  <section class="section">
+    <div class="wrap">
+      {
+        experiments.length === 0 ? (
+          <div class="lab-empty">
+            <p class="lede">No experiment records are published yet.</p>
+            <p class="muted">
+              Results from completed work are reported in the <a href="/research/">research studies</a> and
+              <a href="/publications/">publications</a>. Each lab record will be added only with its real configuration,
+              data and code.
+            </p>
+          </div>
+        ) : (
+          <table class="lab-table">
+            <caption class="sr-only">Experiment records</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Experiment</th>
+                <th scope="col">Date</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {experiments.map((e) => (
+                <tr>
+                  <td class="mono">{e.data.id}</td>
+                  <td>
+                    <a href={`/lab/${e.id}/`}>{e.data.title}</a>
+                    <p class="muted">{e.data.question}</p>
+                  </td>
+                  <td class="mono">{fmt(e.data.date)}</td>
+                  <td><span class="label">{e.data.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .lab-empty {
+    max-width: 44rem;
+  }
+  .lab-empty .muted {
+    margin-top: var(--s-3);
+  }
+  .lab-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+  }
+  .lab-table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border-strong);
+    padding: var(--s-2) var(--s-3);
+  }
+  .lab-table td {
+    vertical-align: top;
+    padding: var(--s-4) var(--s-3);
+    border-bottom: 1px solid var(--border);
+  }
+</style>

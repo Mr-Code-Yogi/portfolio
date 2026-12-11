@@ -1,0 +1,26 @@
+<script>
+  // Copy-to-clipboard for any [data-copy] button. Falls back to selecting the text.
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copy ?? '';
+      const status = btn.parentElement?.querySelector<HTMLElement>('.copy-status');
+      try {
+        await navigator.clipboard.writeText(text);
+        if (status) status.textContent = 'Copied to clipboard';
+      } catch {
+        const code = btn.parentElement?.querySelector('code');
+        if (code) {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        }
+        if (status) status.textContent = 'Selected: press Ctrl+C or ⌘C to copy';
+      }
+      window.setTimeout(() => {
+        if (status) status.textContent = '';
+      }, 4000);
+    });
+  });
+</script>

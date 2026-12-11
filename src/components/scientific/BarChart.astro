@@ -1,0 +1,105 @@
+---
+/**
+ * Horizontal bar chart built on a semantic table: screen readers get the numbers,
+ * sighted readers get proportional bars. Use only with reported, real values.
+ */
+interface Props {
+  bars: { label: string; value: number; note?: string }[];
+  unit?: string;
+  max?: number;
+  caption: string;
+}
+const { bars, unit = '', max, caption } = Astro.props;
+const scale = max ?? Math.max(...bars.map((b) => b.value));
+---
+
+<table class="bars">
+  <caption class="sr-only">{caption}</caption>
+  <thead class="sr-only">
+    <tr><th scope="col">Series</th><th scope="col">Value</th></tr>
+  </thead>
+  <tbody>
+    {
+      bars.map((bar, i) => (
+        <tr>
+          <th scope="row">{bar.label}</th>
+          <td>
+            <span class="bars__track">
+              <span class:list={['bars__fill', i > 0 && 'bars__fill--ref']} style={`width: ${(bar.value / scale) * 100}%`} />
+            </span>
+            <span class="bars__value">{`${bar.value}${unit}`}</span>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<p class="bars__axis" aria-hidden="true"><span>0{unit}</span><span>{scale}{unit}</span></p>
+
+<style>
+  .bars {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .bars tr {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+    gap: var(--s-2) var(--s-4);
+    align-items: center;
+    padding-block: var(--s-2);
+  }
+  .bars th {
+    text-align: left;
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .bars td {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .bars__track {
+    flex: 1;
+    height: 14px;
+    background: var(--surface-2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bars__fill {
+    display: block;
+    height: 100%;
+    background: var(--bar);
+  }
+  .bars__fill--ref {
+    background: var(--bar-ref);
+  }
+  .bars__value {
+    min-width: 3.2rem;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--text);
+    text-align: right;
+  }
+  .bars__axis {
+    display: flex;
+    justify-content: space-between;
+    margin-left: calc(min(16rem, 40%) + var(--s-4));
+    margin-right: calc(3.2rem + var(--s-3));
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-1);
+  }
+  @media (max-width: 560px) {
+    .bars tr {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+    }
+    .bars__axis {
+      margin-left: 0;
+    }
+  }
+</style>

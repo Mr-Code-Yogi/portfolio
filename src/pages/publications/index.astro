@@ -1,0 +1,239 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import PublicationEntry from '@/components/publications/PublicationEntry.astro';
+import CopyScript from '@/components/ui/CopyScript.astro';
+import { activities } from '@/data/record';
+import { getPublications } from '@/lib/content';
+import { publicationTypeLabel } from '@/lib/format';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const pubs = await getPublications();
+const years = [...new Set(pubs.map((p) => p.data.year))].sort((a, b) => b - a);
+const areas = [...new Set(pubs.flatMap((p) => p.data.areas))].sort();
+const types = [...new Set(pubs.map((p) => p.data.type))];
+const byYear = years.map((year) => ({ year, items: pubs.filter((p) => p.data.year === year) }));
+const service = activities.filter((a) => a.kind === 'service');
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Publications', path: '/publications/' },
+];
+---
+
+<BaseLayout
+  title="Publications"
+  description="Publications of Gaurav Kumar: SemEval-2026 and NLLP 2026 (ACL Anthology), a Springer book chapter on AI-assisted tongue diagnosis, and the Spiritual Well-being Index presented at MBCC 2026, IIT Mandi."
+  path="/publications/"
+  schema={[breadcrumbSchema(crumbs)]}
+>
+  <PageHeader
+    title="Publication library"
+    lede="Peer-reviewed papers and conference contributions, listed by year. Status labels distinguish published work from work that has been presented with proceedings still forthcoming."
+    crumbs={crumbs}
+  />
+
+  <section class="section" aria-label="Publication list">
+    <div class="wrap">
+      <form class="filters no-print" role="search" aria-label="Filter publications" data-filters>
+        <div class="filters__field filters__field--search">
+          <label for="pub-search">Search</label>
+          <input id="pub-search" type="search" name="q" placeholder="Title, author, venue…" autocomplete="off" />
+        </div>
+        <div class="filters__field">
+          <label for="pub-year">Year</label>
+          <select id="pub-year" name="year">
+            <option value="">All years</option>
+            {years.map((y) => <option value={y}>{y}</option>)}
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="pub-area">Research area</label>
+          <select id="pub-area" name="area">
+            <option value="">All areas</option>
+            {areas.map((a) => <option value={a}>{a}</option>)}
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="pub-type">Type</label>
+          <select id="pub-type" name="type">
+            <option value="">All types</option>
+            {types.map((t) => <option value={t}>{publicationTypeLabel[t]}</option>)}
+          </select>
+        </div>
+        <p class="filters__count meta" role="status" aria-live="polite" data-count>
+          {pubs.length} {pubs.length === 1 ? 'entry' : 'entries'}
+        </p>
+      </form>
+
+      {
+        byYear.map((group) => (
+          <section class="year-group" data-year-group={group.year} aria-labelledby={`year-${group.year}`}>
+            <h2 class="year-group__title mono" id={`year-${group.year}`}>{group.year}</h2>
+            <ul class="ruled">
+              {group.items.map((pub) => <li><PublicationEntry pub={pub} /></li>)}
+            </ul>
+          </section>
+        ))
+      }
+      <p class="empty muted" hidden data-empty>No publications match these filters.</p>
+    </div>
+  </section>
+
+  {
+    service.length > 0 && (
+      <section class="section section--tint" aria-labelledby="service-title">
+        <div class="wrap">
+          <h2 id="service-title" class="service-title">Academic service</h2>
+          <ul class="ruled">
+            {service.map((s) => (
+              <li class="service">
+                <span class="mono service__when">{s.when}</span>
+                <div>
+                  <p class="service__what">{s.title}</p>
+                  <p class="muted service__detail">{s.where}. {s.points.join(' ')}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+  <CopyScript />
+</BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-filters]');
+  const entries = [...document.querySelectorAll<HTMLElement>('[data-pub]')];
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-year-group]')];
+  const count = document.querySelector<HTMLElement>('[data-count]');
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+
+  function apply() {
+    if (!form) return;
+    const data = new FormData(form);
+    const q = String(data.get('q') ?? '').trim().toLowerCase();
+    const year = String(data.get('year') ?? '');
+    const area = String(data.get('area') ?? '');
+    const type = String(data.get('type') ?? '');
+    let shown = 0;
+    for (const el of entries) {
+      const match =
+        (!q || (el.dataset.search ?? '').includes(q)) &&
+        (!year || el.dataset.year === year) &&
+        (!area || (el.dataset.areas ?? '').split('|').includes(area)) &&
+        (!type || el.dataset.type === type);
+      const li = el.closest('li');
+      if (li) li.hidden = !match;
+      if (match) shown++;
+    }
+    for (const g of groups) {
+      g.hidden = ![...g.querySelectorAll('li')].some((li) => !li.hidden && li.querySelector('[data-pub]'));
+    }
+    if (count) count.textContent = `${shown} ${shown === 1 ? 'entry' : 'entries'}`;
+    if (empty) empty.hidden = shown !== 0;
+  }
+  form?.addEventListener('input', apply);
+  form?.addEventListener('submit', (e) => e.preventDefault());
+</script>
+
+<style>
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(9rem, 1fr)) auto;
+    gap: var(--s-3) var(--s-4);
+    align-items: end;
+    padding-bottom: var(--s-5);
+    margin-bottom: var(--s-6);
+    border-bottom: 1px solid var(--border);
+  }
+  .filters__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+  .filters label {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .filters input,
+  .filters select {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: var(--step--1);
+    width: 100%;
+  }
+  .filters input:focus-visible,
+  .filters select:focus-visible {
+    outline-offset: 1px;
+  }
+  .filters__count {
+    padding-bottom: 0.8rem;
+    white-space: nowrap;
+  }
+  @media (max-width: 900px) {
+    .filters {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .filters__field--search {
+      grid-column: 1 / -1;
+    }
+    .filters__count {
+      grid-column: 1 / -1;
+      padding-bottom: 0;
+    }
+  }
+  @media (max-width: 560px) {
+    .filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .filters__field:nth-child(3) {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+    .filters__count {
+      order: 2;
+    }
+  }
+  .year-group + .year-group {
+    margin-top: var(--s-7);
+  }
+  .year-group__title {
+    font-size: var(--step-2);
+    font-weight: 500;
+    color: var(--science);
+    margin-bottom: var(--s-2);
+  }
+  .empty {
+    padding-block: var(--s-6);
+  }
+  .service-title {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-4);
+  }
+  .service {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--s-6);
+    padding-block: var(--s-4);
+  }
+  .service__what {
+    font-weight: 600;
+  }
+  .service__detail {
+    font-size: var(--step--1);
+    margin-top: var(--s-1);
+  }
+  @media (max-width: 640px) {
+    .service {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+    }
+  }
+</style>

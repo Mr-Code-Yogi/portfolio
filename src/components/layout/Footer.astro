@@ -1,0 +1,136 @@
+---
+import { profile, profileLinks } from '@/data/profile';
+
+interface Props {
+  showLab: boolean;
+}
+const { showLab } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap site-footer__grid">
+    <div class="site-footer__id">
+      <p class="site-footer__name">{profile.name}</p>
+      <p class="site-footer__role">
+        {profile.designation.title}, {profile.designation.unit}<br />
+        {profile.designation.institution}, Dehradun
+      </p>
+      <p class="site-footer__mail">
+        <a href={`mailto:${profile.email}`}>{profile.email}</a>
+      </p>
+    </div>
+    <nav aria-label="Footer: sections">
+      <p class="site-footer__heading">Work</p>
+      <ul>
+        <li><a href="/research/">Research</a></li>
+        <li><a href="/publications/">Publications</a></li>
+        <li><a href="/engineering/">Engineering</a></li>
+        {showLab && <li><a href="/lab/">Lab</a></li>}
+        <li><a href="/notes/">Notes</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Footer: about">
+      <p class="site-footer__heading">Profile</p>
+      <ul>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/cv/">Curriculum vitae</a></li>
+        <li><a href="/contact/">Contact &amp; collaboration</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Footer: elsewhere">
+      <p class="site-footer__heading">Elsewhere</p>
+      <ul>
+        {
+          profileLinks
+            .filter((l) => !l.url.includes('aclanthology'))
+            .map((l) => (
+              <li>
+                <a href={l.url} rel="me noopener" target="_blank">
+                  {l.label}
+                  <span class="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))
+        }
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap site-footer__base">
+    <span>© {year} {profile.name} · {profile.brand}</span>
+    <span>Content reflects verified work only.</span>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .site-footer__grid {
+    display: grid;
+    grid-template-columns: 2fr repeat(3, 1fr);
+    gap: var(--s-6);
+    padding-block: var(--s-7) var(--s-6);
+  }
+  .site-footer__name {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: var(--s-2);
+  }
+  .site-footer__role {
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .site-footer__mail {
+    margin-top: var(--s-3);
+  }
+  .site-footer__heading {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: var(--s-3);
+  }
+  .site-footer ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s-1);
+  }
+  .site-footer nav a {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  .site-footer nav a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .site-footer__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+    padding-block: var(--s-4) var(--s-6);
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--muted);
+  }
+  @media (max-width: 800px) {
+    .site-footer__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .site-footer__id {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

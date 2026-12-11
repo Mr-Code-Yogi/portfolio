@@ -1,0 +1,290 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import { profile, profileLinks } from '@/data/profile';
+import { education, positions, teaching } from '@/data/career';
+import { activities, capabilities, certifications } from '@/data/record';
+import { getEngineering, getPublications } from '@/lib/content';
+import { monthYear, publicationStatusLabel, SELF } from '@/lib/format';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const pubs = await getPublications();
+const engineering = await getEngineering();
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'CV', path: '/cv/' },
+];
+---
+
+<BaseLayout
+  title="Curriculum vitae"
+  description={`Curriculum vitae of ${profile.name}: research positions, publications, projects, teaching, education and technical expertise.`}
+  path="/cv/"
+  schema={[breadcrumbSchema(crumbs)]}
+>
+  <PageHeader eyebrow="Curriculum vitae" title={profile.name} crumbs={crumbs}>
+    <p class="cv-sub">{profile.designation.title}, {profile.designation.unit}, {profile.designation.institution}, Dehradun</p>
+    <p class="cv-contact mono">
+      <a href={`mailto:${profile.email}`}>{profile.email}</a>
+      {profileLinks.filter((l) => !l.url.includes('aclanthology')).map((l) => <> · <a href={l.url}>{l.url.replace(/^https?:\/\/(www\.)?/, '')}</a></>)}
+    </p>
+    <div class="btn-row cv-actions no-print">
+      <a class="btn btn--primary btn--small" href={profile.cvPdf} download>Download PDF</a>
+      <button class="btn btn--small" type="button" data-print>Print this page</button>
+    </div>
+  </PageHeader>
+
+  <div class="wrap cv">
+    <section class="cv-section" aria-labelledby="cv-research">
+      <h2 id="cv-research">Research experience</h2>
+      {
+        positions.map((p) => (
+          <div class="cv-entry">
+            <p class="cv-entry__when mono">{p.start} – {p.end}</p>
+            <div>
+              <h3>{p.role}</h3>
+              <p class="cv-entry__where">{p.organisation}, {p.institution}, {p.place}</p>
+              <ul>{p.points.map((pt) => <li>{pt}</li>)}</ul>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-pubs">
+      <h2 id="cv-pubs">Publications</h2>
+      <ol class="cv-pubs">
+        {
+          pubs.map((p) => (
+            <li class="cv-entry">
+              <p class="cv-entry__when mono">{p.data.year}</p>
+              <div>
+                <p>
+                  {p.data.authors.map((a, i) => (
+                    <>
+                      {a === SELF ? <strong>{a}</strong> : a}
+                      {i < p.data.authors.length - 1 ? ', ' : ''}
+                    </>
+                  ))}
+                  {!p.data.authorListComplete && ' et al.'} ({p.data.year}).{' '}
+                  <a href={`/publications/${p.id}/`} class="cv-title">{p.data.title}</a>. <em>{p.data.venue}</em>{p.data.publisher && `, ${p.data.publisher}`}{p.data.pages && `, pp. ${p.data.pages}`}.{p.data.doi && <> doi:<a href={`https://doi.org/${p.data.doi}`}>{p.data.doi}</a></>}
+                </p>
+                <p class="cv-entry__status">
+                  {publicationStatusLabel[p.data.status]}
+                  {p.data.month && ` · ${monthYear(p.data.year, p.data.month, true)}`}
+                  {p.data.highlight && ` · ${p.data.highlight}`}
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-projects">
+      <h2 id="cv-projects">Projects</h2>
+      {
+        engineering.map((e) => (
+          <div class="cv-entry">
+            <p class="cv-entry__when mono">{e.data.statusLabel.split(' · ')[0]}</p>
+            <div>
+              <h3><a href={`/engineering/${e.id}/`}>{e.data.title}</a>: {e.data.tagline}</h3>
+              <p class="cv-entry__where">{e.data.role}</p>
+              <p class="cv-entry__text">{e.data.summary}</p>
+              {(e.data.stack.length > 0) && <p class="cv-entry__tech">Technology: {e.data.stack.join(', ')}</p>}
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-activities">
+      <h2 id="cv-activities">Conferences, achievements &amp; service</h2>
+      {
+        activities.map((a) => (
+          <div class="cv-entry">
+            <p class="cv-entry__when mono">{a.when}</p>
+            <div>
+              <h3>{a.title}</h3>
+              <p class="cv-entry__where">{a.where}</p>
+              <ul>{a.points.map((pt) => <li>{pt}</li>)}</ul>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-teaching">
+      <h2 id="cv-teaching">Teaching</h2>
+      {
+        teaching.map((t) => (
+          <div class="cv-entry">
+            <p class="cv-entry__when mono">{t.period}</p>
+            <div>
+              <h3>{t.role}</h3>
+              <p class="cv-entry__where">{t.place}</p>
+              <ul>{t.points.map((pt) => <li>{pt}</li>)}</ul>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-edu">
+      <h2 id="cv-edu">Education</h2>
+      {
+        education.map((e) => (
+          <div class="cv-entry">
+            <p class="cv-entry__when mono">{e.period}</p>
+            <div>
+              <h3>{e.degree}</h3>
+              <p class="cv-entry__where">{e.institution}, {e.place} · {e.result}</p>
+            </div>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-skills">
+      <h2 id="cv-skills">Technical expertise</h2>
+      <dl class="cv-skills">
+        {capabilities.map((c) => (<><dt>{c.area}</dt><dd>{c.items.join(', ')}</dd></>))}
+      </dl>
+    </section>
+
+    <section class="cv-section" aria-labelledby="cv-certs">
+      <h2 id="cv-certs">Certifications</h2>
+      <ul class="cv-certs">{certifications.map((c) => <li>{c.name}, {c.issuer}</li>)}</ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+</script>
+
+<style>
+  .cv-sub {
+    margin-top: var(--s-3);
+    font-size: var(--step-1);
+    color: var(--text-2);
+  }
+  .cv-contact {
+    margin-top: var(--s-3);
+    font-size: var(--step--2);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .cv-actions {
+    margin-top: var(--s-5);
+  }
+  .cv {
+    max-width: 62rem;
+    padding-block: var(--s-6) var(--s-8);
+  }
+  .cv-section {
+    padding-block: var(--s-6) var(--s-3);
+  }
+  .cv-section h2 {
+    font-size: var(--step-2);
+    padding-bottom: var(--s-2);
+    margin-bottom: var(--s-3);
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .cv-entry {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--s-1) var(--s-5);
+    padding-block: var(--s-3);
+    font-size: var(--step--1);
+  }
+  .cv-entry__when {
+    color: var(--muted);
+    font-size: var(--step--2);
+    padding-top: 0.2rem;
+  }
+  .cv-entry h3 {
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .cv-entry h3 a {
+    color: var(--text);
+  }
+  .cv-entry__where {
+    color: var(--science);
+    margin-top: 1px;
+  }
+  .cv-entry ul {
+    margin-top: var(--s-2);
+    padding-left: 1.1em;
+    color: var(--text-2);
+  }
+  .cv-entry li + li {
+    margin-top: 2px;
+  }
+  .cv-entry__text,
+  .cv-entry__tech {
+    margin-top: var(--s-1);
+    color: var(--text-2);
+  }
+  .cv-entry__tech {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--muted);
+  }
+  .cv-pubs {
+    list-style: none;
+    padding: 0;
+  }
+  .cv-title {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .cv-entry__status {
+    margin-top: var(--s-1);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--science);
+  }
+  .cv-skills {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: var(--s-2) var(--s-5);
+    font-size: var(--step--1);
+  }
+  .cv-skills dt {
+    font-weight: 600;
+  }
+  .cv-skills dd {
+    color: var(--text-2);
+  }
+  .cv-certs {
+    padding-left: 1.1em;
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  @media (max-width: 640px) {
+    .cv-entry,
+    .cv-skills {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cv-skills dd {
+      margin-bottom: var(--s-2);
+    }
+  }
+  @media print {
+    .cv {
+      padding: 0;
+      max-width: none;
+    }
+    .cv-section {
+      padding-block: 0.5rem 0;
+    }
+    .cv-entry {
+      grid-template-columns: 6.5rem 1fr;
+      padding-block: 0.3rem;
+    }
+  }
+</style>

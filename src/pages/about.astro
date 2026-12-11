@@ -1,0 +1,360 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import { profile } from '@/data/profile';
+import { education, positions, teaching, teachingInterests } from '@/data/career';
+import { activities, capabilities, certifications } from '@/data/record';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'About', path: '/about/' },
+];
+const research = positions.filter((p) => p.kind !== 'volunteer');
+const recognitions = activities.filter((a) => a.kind === 'competition' || a.kind === 'award' || a.kind === 'presentation');
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${profile.name}: ${profile.shortBio}`}
+  path="/about/"
+  ogType="profile"
+  schema={[breadcrumbSchema(crumbs), { '@type': 'ProfilePage', mainEntity: { '@id': 'https://mrcodeyogi.in/#person' } }]}
+>
+  <PageHeader title="Biography" crumbs={crumbs} />
+
+  <section class="section">
+    <div class="wrap grid-12">
+      <div class="bio prose">
+        <p class="bio__lead">
+          I am a Junior Research Fellow at the Center for Artificial Intelligence &amp; Research, Swami Rama Himalayan University, Dehradun, where
+          I carry out applied research in machine learning, natural language processing and interdisciplinary AI.
+        </p>
+        <p>
+          My research spans NLP (narrative similarity, entity and relation extraction, language modelling), knowledge
+          graphs, generative AI (retrieval-augmented generation, LLM prompting and evaluation) and computer vision, with
+          applications in Ayurveda, healthcare and the study of well-being. I am drawn to problems at disciplinary
+          boundaries, where AI methods can help in domains that are not computational by tradition.
+        </p>
+        <p>
+          In 2026 I co-authored two shared-task systems as part of Team AI-Monitors: one ranked 3rd of 47 at
+          SemEval-2026 Task 4 (ACL), within three points of the human-annotator ceiling, and one for the ChildSafeAds
+          task at the Natural Legal Language Processing Workshop (EMNLP 2026), which flags compliance risks in
+          child-facing YouTube advertising. I have presented research at IIT Mandi's Mind, Brain &amp; Consciousness
+          Conference in 2025 and 2026, and reviewed workshop papers for SemEval-2026.
+        </p>
+        <p>
+          Before research, I taught computer science in schools for four years. Alongside it, I build production
+          software, including verified-attendance apps and an EV fleet platform. I am seeking opportunities that combine
+          rigorous AI research with interdisciplinary collaboration and teaching, towards a PhD.
+        </p>
+      </div>
+      <aside class="about-aside" aria-label="At a glance">
+        <picture class="about-portrait">
+          <source srcset={profile.photo.webpSrcset} sizes="(max-width: 900px) 120px, 240px" type="image/webp" />
+          <img src={profile.photo.jpg} alt={profile.photo.alt} width={profile.photo.width} height={profile.photo.height} loading="lazy" decoding="async" />
+        </picture>
+        <dl class="facts">
+          <dt>Position</dt>
+          <dd>{profile.designation.title}<br /><span class="muted">{profile.designation.unit}, {profile.designation.institution}</span></dd>
+          <dt>Location</dt>
+          <dd>{profile.location}</dd>
+          <dt>Education</dt>
+          <dd>{education[0].degree}, {education[0].institution}</dd>
+          <dt>Contact</dt>
+          <dd><a href={`mailto:${profile.email}`}>{profile.email}</a></dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="exp-title">
+    <div class="wrap">
+      <h2 id="exp-title" class="block-title">Research positions</h2>
+      <ol class="ruled chrono">
+        {
+          research.map((p) => (
+            <li class="chrono__item">
+              <span class="chrono__when mono">{p.start} – {p.end}</span>
+              <div>
+                <h3 class="chrono__what">{p.role}</h3>
+                <p class="chrono__where">{p.organisation}, {p.institution}, {p.place}</p>
+                <ul class="chrono__points">
+                  {p.points.map((pt) => <li>{pt}</li>)}
+                </ul>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="edu-title">
+    <div class="wrap grid-12">
+      <div class="half">
+        <h2 id="edu-title" class="block-title">Degrees</h2>
+        <ol class="ruled chrono chrono--compact">
+          {
+            education.map((e) => (
+              <li class="chrono__item">
+                <span class="chrono__when mono">{e.period}</span>
+                <div>
+                  <h3 class="chrono__what">{e.degree}</h3>
+                  <p class="chrono__where">{e.institution}, {e.place} · {e.result}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="half half--right">
+        <h2 class="block-title">Achievements &amp; presentations</h2>
+        <ul class="ruled recog">
+          {
+            recognitions.map((a) => (
+              <li>
+                <p class="recog__title">{a.title}</p>
+                <p class="meta">{[a.where, a.when].filter(Boolean).join(' · ')}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" id="teaching" aria-labelledby="teaching-title">
+    <div class="wrap grid-12">
+      <div class="half">
+        <h2 id="teaching-title" class="block-title">Teaching experience</h2>
+        <ol class="ruled chrono chrono--compact">
+          {
+            teaching.map((t) => (
+              <li class="chrono__item">
+                <span class="chrono__when mono">{t.period}</span>
+                <div>
+                  <h3 class="chrono__what">{t.role}</h3>
+                  <p class="chrono__where">{t.place}</p>
+                  <ul class="chrono__points">
+                    {t.points.map((pt) => <li>{pt}</li>)}
+                  </ul>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="mentoring">
+          <strong>Mentoring.</strong> Research interns at SRHU and at the CAIR Lab, DSVV (including interns from Senskriti
+          Innovation Pvt. Ltd.), and a final-year MCA student's NLP project.
+        </p>
+      </div>
+      <div class="half half--right">
+        <h3 class="block-subtitle">Courses I am prepared to teach</h3>
+        <p class="muted small">Seeking lecturer or teaching-assistant roles in AI, machine learning and computer science.</p>
+        <table class="courses">
+          <caption class="sr-only">Courses and levels</caption>
+          <thead><tr><th scope="col">Course</th><th scope="col">Level</th></tr></thead>
+          <tbody>
+            {teachingInterests.map((c) => <tr><td>{c.course}</td><td class="mono">{c.level}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="skills-title">
+    <div class="wrap">
+      <h2 id="skills-title" class="block-title">Technical expertise by capability</h2>
+      <dl class="caps">
+        {
+          capabilities.map((c) => (
+            <div class="cap">
+              <dt>{c.area}</dt>
+              <dd>
+                <ul class="keywords">{c.items.map((i) => <li>{i}</li>)}</ul>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+      <h3 class="block-subtitle certs-title">Certifications</h3>
+      <ul class="certs">
+        {certifications.map((c) => <li>{c.name} <span class="muted">· {c.issuer}</span></li>)}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .bio {
+    grid-column: span 8;
+    font-size: var(--step-0);
+  }
+  .bio__lead {
+    font-family: var(--font-serif);
+    font-size: var(--step-2);
+    line-height: 1.45;
+  }
+  .about-aside {
+    grid-column: 10 / -1;
+    align-self: start;
+    padding-top: var(--s-2);
+  }
+  .about-portrait img {
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: center 20%;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    margin-bottom: var(--s-5);
+  }
+  @media (max-width: 900px) {
+    .about-portrait img {
+      max-width: 120px;
+    }
+  }
+  .about-aside .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .about-aside dd {
+    margin-bottom: var(--s-4);
+  }
+  .block-title {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-5);
+  }
+  .block-subtitle {
+    font-size: var(--step-1);
+    margin-bottom: var(--s-2);
+  }
+  .chrono {
+    list-style: none;
+  }
+  .chrono__item {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--s-2) var(--s-6);
+    padding-block: var(--s-5);
+  }
+  .chrono--compact .chrono__item {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    padding-block: var(--s-4);
+  }
+  .chrono__when {
+    font-size: var(--step--1);
+    color: var(--text-2);
+    padding-top: 0.2rem;
+  }
+  .chrono__what {
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .chrono__where {
+    font-size: var(--step--1);
+    color: var(--science);
+    margin-top: 2px;
+  }
+  .chrono__points {
+    margin-top: var(--s-3);
+    padding-left: 1.1em;
+    font-size: var(--step--1);
+    color: var(--text-2);
+    max-width: 70ch;
+  }
+  .chrono__points li + li {
+    margin-top: var(--s-1);
+  }
+  .half {
+    grid-column: span 6;
+  }
+  .half--right {
+    grid-column: 8 / -1;
+  }
+  .recog li {
+    padding-block: var(--s-3);
+  }
+  .recog__title {
+    font-weight: 500;
+    font-size: var(--step--1);
+  }
+  .mentoring {
+    margin-top: var(--s-5);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .small {
+    font-size: var(--step--1);
+    margin-bottom: var(--s-4);
+  }
+  .courses {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+  }
+  .courses th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border-strong);
+    padding: var(--s-2) 0;
+  }
+  .courses td {
+    padding: var(--s-3) var(--s-3) var(--s-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .courses td.mono {
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: var(--step--2);
+  }
+  .caps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s-7);
+  }
+  .cap {
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--border);
+  }
+  .cap dt {
+    font-weight: 600;
+    font-size: var(--step--1);
+    margin-bottom: var(--s-2);
+  }
+  .certs-title {
+    margin-top: var(--s-7);
+  }
+  .certs {
+    padding-left: 1.1em;
+    font-size: var(--step--1);
+    columns: 2;
+    column-gap: var(--s-7);
+  }
+  .certs li {
+    margin-bottom: var(--s-2);
+    break-inside: avoid;
+  }
+  @media (max-width: 800px) {
+    .caps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .certs {
+      columns: 1;
+    }
+  }
+  @media (max-width: 640px) {
+    .chrono__item,
+    .chrono--compact .chrono__item {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

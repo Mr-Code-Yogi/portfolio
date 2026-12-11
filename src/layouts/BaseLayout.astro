@@ -1,0 +1,86 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/source-serif-4';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@/styles/global.css';
+import Header from '@/components/layout/Header.astro';
+import Footer from '@/components/layout/Footer.astro';
+import { profile } from '@/data/profile';
+import { absolute, graph, personSchema } from '@/lib/seo';
+import { hasLabContent } from '@/lib/content';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path used for canonical URL, e.g. "/research/". */
+  path: string;
+  ogType?: 'website' | 'profile' | 'article';
+  /** Additional JSON-LD nodes. The Person node is always included. */
+  schema?: object[];
+  /** Extra <meta> tags, e.g. Highwire citation_* tags on publication pages. */
+  meta?: { name: string; content: string }[];
+  noindex?: boolean;
+}
+
+const { title, description, path, ogType = 'website', schema = [], meta = [], noindex = false } = Astro.props;
+const fullTitle = path === '/' ? title : `${title} · ${profile.name}`;
+const canonical = absolute(path);
+const ogImage = absolute(profile.photo.jpg);
+const showLab = await hasLabContent();
+const jsonLd = graph(personSchema(), ...schema);
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="author" content={profile.name} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={`${profile.name} · ${profile.brand}`} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={profile.photo.alt} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {meta.map((m) => <meta name={m.name} content={m.content} />)}
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <!-- Apply the saved or system theme before first paint to avoid a flash. -->
+    <script is:inline>
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('theme'); } catch (e) {}
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <Header path={path} showLab={showLab} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer showLab={showLab} />
+  </body>
+</html>

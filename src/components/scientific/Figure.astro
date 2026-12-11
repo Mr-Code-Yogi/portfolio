@@ -1,0 +1,97 @@
+---
+/**
+ * Scientific figure: numbered, captioned, and labelled as conceptual or data-based.
+ * Renders either a layered system diagram (accessible ordered list) or a bar chart (semantic table).
+ */
+import SystemDiagram from './SystemDiagram.astro';
+import BarChart from './BarChart.astro';
+
+interface FigureData {
+  title: string;
+  caption: string;
+  kind: 'conceptual' | 'data';
+  layers?: { label?: string; nodes: { label: string; detail?: string }[] }[];
+  bars?: { label: string; value: number; note?: string }[];
+  unit?: string;
+  max?: number;
+  source?: string;
+}
+interface Props {
+  figure: FigureData;
+  number: number;
+}
+const { figure, number } = Astro.props;
+const id = `figure-${number}`;
+---
+
+<figure class="sci-figure" id={id} aria-labelledby={`${id}-title`}>
+  <div class="sci-figure__head">
+    <p class="sci-figure__title" id={`${id}-title`}>
+      <span class="sci-figure__num">Figure {number}.</span>
+      {figure.title}
+    </p>
+    <span class={`sci-figure__kind sci-figure__kind--${figure.kind}`}>
+      {figure.kind === 'conceptual' ? 'Conceptual diagram' : 'Reported results'}
+    </span>
+  </div>
+  <div class="sci-figure__body">
+    {figure.layers && <SystemDiagram layers={figure.layers} label={figure.title} />}
+    {figure.bars && <BarChart bars={figure.bars} unit={figure.unit} max={figure.max} caption={figure.title} />}
+  </div>
+  <figcaption>
+    {figure.caption}
+    {figure.source && <span class="sci-figure__source"> Source: {figure.source}.</span>}
+  </figcaption>
+</figure>
+
+<style>
+  .sci-figure {
+    margin-block: var(--s-6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .sci-figure__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    padding: var(--s-3) var(--s-4);
+    border-bottom: 1px solid var(--border);
+  }
+  .sci-figure__title {
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .sci-figure__num {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--science);
+    margin-right: 0.3em;
+  }
+  .sci-figure__kind {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sci-figure__kind--data {
+    color: var(--science);
+  }
+  .sci-figure__body {
+    padding: clamp(1rem, 3vw, 1.75rem);
+  }
+  figcaption {
+    padding: var(--s-3) var(--s-4) var(--s-4);
+    border-top: 1px solid var(--border);
+    font-size: var(--step--1);
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  .sci-figure__source {
+    color: var(--muted);
+  }
+</style>

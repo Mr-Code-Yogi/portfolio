@@ -1,0 +1,97 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import { profile, profileLinks } from '@/data/profile';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Contact', path: '/contact/' },
+];
+const topics = [
+  { title: 'Research collaboration', text: 'NLP and LLM evaluation, narrative and semantic similarity, knowledge-graph construction and source-grounded extraction.' },
+  { title: 'Doctoral and academic opportunities', text: 'PhD supervision, research-assistant and teaching roles in AI, machine learning and computer science.' },
+  { title: 'Applied AI research', text: 'Interdisciplinary projects, including AI for Indian Knowledge Systems and healthcare research tooling.' },
+  { title: 'Research engineering', text: 'Turning research prototypes into dependable systems: platforms, mobile apps and production support.' },
+];
+---
+
+<BaseLayout
+  title="Contact & collaboration"
+  description={`Contact ${profile.name} about research collaboration, doctoral opportunities, applied AI research and research engineering.`}
+  path="/contact/"
+  schema={[breadcrumbSchema(crumbs), { '@type': 'ContactPage', mainEntity: { '@id': 'https://mrcodeyogi.in/#person' } }]}
+>
+  <PageHeader
+    title="Contact and collaboration"
+    lede="Email is the most reliable way to reach me."
+    crumbs={crumbs}
+  />
+
+  <section class="section">
+    <div class="wrap grid-12">
+      <div class="contact-main">
+        <p class="meta contact-label">Email</p>
+        <p class="contact-email"><a href={`mailto:${profile.email}`}>{profile.email.split('@')[0]}@<wbr />{profile.email.split('@')[1]}</a></p>
+        <dl class="facts contact-facts">
+          <dt>Affiliation</dt>
+          <dd>{profile.designation.unit}, {profile.designation.institution}</dd>
+          <dt>Location</dt>
+          <dd>{profile.location}</dd>
+          {profileLinks.map((l) => (<><dt>{l.label}</dt><dd><a href={l.url} rel="me noopener" target="_blank" class="link-external">{l.handle}<span class="sr-only"> (opens in a new tab)</span></a></dd></>))}
+        </dl>
+      </div>
+      <div class="contact-topics">
+        <h2 class="topics-title">What I'm happy to discuss</h2>
+        <ul class="ruled">
+          {topics.map((t) => (
+            <li class="topic">
+              <h3>{t.title}</h3>
+              <p>{t.text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .contact-main {
+    grid-column: span 6;
+  }
+  .contact-label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .contact-email {
+    margin-top: var(--s-2);
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 0.9rem + 1.6vw, 2.1rem);
+    overflow-wrap: break-word;
+  }
+  .contact-facts {
+    margin-top: var(--s-6);
+  }
+  .contact-topics {
+    grid-column: 8 / -1;
+  }
+  .topics-title {
+    font-size: var(--step-2);
+    margin-bottom: var(--s-4);
+  }
+  .topic {
+    padding-block: var(--s-4);
+  }
+  .topic h3 {
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .topic p {
+    margin-top: var(--s-1);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+</style>

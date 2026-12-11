@@ -1,0 +1,233 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import AuthorList from './AuthorList.astro';
+import { monthYear, publicationStatusLabel, publicationTypeLabel } from '@/lib/format';
+
+interface Props {
+  pub: CollectionEntry<'publications'>;
+  /** compact = homepage list; full = library with summary and citation tools. */
+  variant?: 'compact' | 'full';
+  headingLevel?: 'h2' | 'h3';
+}
+const { pub, variant = 'full', headingLevel = 'h3' } = Astro.props;
+const d = pub.data;
+const Heading = headingLevel;
+const href = `/publications/${pub.id}/`;
+const resources = [
+  d.doi && { label: 'DOI', url: `https://doi.org/${d.doi}` },
+  d.url && { label: 'Publisher page', url: d.url },
+  d.pdf && { label: 'PDF', url: d.pdf },
+  d.code && { label: 'Code', url: d.code },
+  d.dataset && { label: 'Dataset', url: d.dataset },
+  d.slides && { label: 'Slides', url: d.slides },
+  d.poster && { label: 'Poster', url: d.poster },
+].filter(Boolean) as { label: string; url: string }[];
+// In the library the year is already the group heading, so the entry shows only its month.
+const when = variant === 'full' ? (d.month ? monthYear(d.year, d.month).split(' ')[0] : '') : monthYear(d.year, d.month);
+const searchText = [d.title, d.authors.join(' '), d.venue, d.areas.join(' '), d.summary].join(' ').toLowerCase();
+---
+
+<article
+  class:list={['pub', `pub--${variant}`]}
+  data-pub
+  data-year={d.year}
+  data-type={d.type}
+  data-areas={d.areas.join('|')}
+  data-search={searchText}
+>
+  <div class="pub__aside">
+    {when && <span class="pub__year mono num">{when}</span>}
+    <span class={`label label--${d.status}`}>{publicationStatusLabel[d.status]}</span>
+  </div>
+  <div class="pub__main">
+    <p class="pub__venue meta">
+      {d.venueShort} · {publicationTypeLabel[d.type]}
+      {d.highlight && <span class="pub__highlight">{d.highlight}</span>}
+    </p>
+    <Heading class="pub__title"><a href={href}>{d.title}</a></Heading>
+    <AuthorList authors={d.authors} complete={d.authorListComplete} />
+    <p class="pub__citation">
+      <em>{d.venue}</em>{d.publisher && `. ${d.publisher}`}{d.pages && `, pp. ${d.pages}`}{`. ${monthYear(d.year, d.month, true)}.`}
+      {d.statusNote && <span class="pub__note"> {d.statusNote}</span>}
+    </p>
+
+    <div class="pub__actions">
+      {
+        resources.length > 0 && (
+          <ul class="pub__links">
+            {resources.map((r) => (
+              <li>
+                <a href={r.url} class="link-external" target="_blank" rel="noopener">
+                  {r.label}
+                  <span class="sr-only"> for {d.title} (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        variant === 'full' && (
+          <>
+            <details class="disclosure pub__summary">
+              <summary>Summary</summary>
+              <p>{d.summary}</p>
+            </details>
+            {d.bibtex && (
+              <details class="disclosure pub__bib">
+                <summary>BibTeX</summary>
+                <div class="bibtex">
+                  <pre><code>{d.bibtex}</code></pre>
+                  <button class="btn btn--small" type="button" data-copy={d.bibtex}>
+                    Copy BibTeX
+                  </button>
+                  <span class="copy-status" role="status" aria-live="polite" />
+                </div>
+              </details>
+            )}
+          </>
+        )
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  .pub {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--s-2) var(--s-6);
+    padding-block: var(--s-5);
+  }
+  .pub__aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding-top: 0.15rem;
+  }
+  .pub__year {
+    font-size: var(--step-0);
+    font-weight: 500;
+    color: var(--text);
+  }
+  .pub--full .pub__year {
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .pub__venue {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-3);
+    margin-bottom: var(--s-2);
+  }
+  .pub__highlight {
+    color: var(--science);
+    font-weight: 500;
+  }
+  .pub__title {
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: var(--s-2);
+  }
+  .pub__title a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .pub__title a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .pub__citation {
+    margin-top: var(--s-1);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .pub__note {
+    display: block;
+    margin-top: var(--s-1);
+  }
+  .pub__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--s-5);
+    margin-top: var(--s-3);
+  }
+  .pub__actions details {
+    flex: 0 1 auto;
+  }
+  .pub__actions details[open] {
+    flex-basis: 100%;
+    order: 2;
+  }
+  .pub__summary p {
+    max-width: var(--measure);
+    padding: var(--s-2) 0 var(--s-3);
+    font-size: var(--step--1);
+    color: var(--text-2);
+  }
+  .bibtex {
+    position: relative;
+    margin: var(--s-2) 0 var(--s-3);
+  }
+  .bibtex pre {
+    overflow-x: auto;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: var(--s-4);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .bibtex .btn {
+    margin-top: var(--s-2);
+  }
+  .copy-status {
+    margin-left: var(--s-3);
+    font-size: var(--step--2);
+    font-family: var(--font-mono);
+    color: var(--science);
+  }
+  .pub__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    list-style: none;
+    padding: 0;
+    font-size: var(--step--1);
+  }
+  .pub__links:not(:last-child) {
+    padding-right: var(--s-5);
+    border-right: 1px solid var(--border);
+  }
+  .pub__links a {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .pub__links a:hover {
+    text-decoration: underline;
+  }
+  .pub--compact {
+    padding-block: var(--s-4);
+  }
+  @media (max-width: 640px) {
+    .pub {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-2);
+    }
+    .pub__aside {
+      flex-direction: row;
+      align-items: baseline;
+      gap: var(--s-3);
+    }
+  }
+</style>

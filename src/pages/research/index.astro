@@ -1,0 +1,185 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import ResearchEntry from '@/components/research/ResearchEntry.astro';
+import { researchAreas } from '@/data/research-areas';
+import { getEngineering, getPublications, getResearch } from '@/lib/content';
+import { breadcrumbSchema } from '@/lib/seo';
+
+const studies = await getResearch();
+const engineering = await getEngineering();
+const publications = await getPublications();
+const titleOf = new Map([
+  ...studies.map((s) => [`r:${s.id}`, s.data.shortTitle ?? s.data.title] as const),
+  ...engineering.map((e) => [`e:${e.id}`, e.data.title] as const),
+]);
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Research', path: '/research/' },
+];
+---
+
+<BaseLayout
+  title="Research"
+  description="Research agenda of Gaurav Kumar: language and narrative understanding, knowledge-grounded document intelligence, multimodal AI for Indian Knowledge Systems, and trustworthy mobile vision."
+  path="/research/"
+  schema={[breadcrumbSchema(crumbs)]}
+>
+  <PageHeader
+    title="Research agenda"
+    lede="My research asks how AI systems can judge meaning reliably, stay grounded in their sources, and work in the interdisciplinary and institutional settings where they are actually used."
+    crumbs={crumbs}
+  />
+
+  <section class="section" aria-labelledby="statement-title">
+    <div class="wrap grid-12">
+      <div class="statement-label">
+        <h2 id="statement-title" class="statement-title">Research statement</h2>
+      </div>
+      <div class="prose statement-body">
+        <p>
+          I work at the meeting point of natural language processing and applied intelligent systems. In NLP, my
+          recent work on narrative similarity (SemEval-2026 Task 4) compared embedding-based and prompting-based
+          judgements and found that ensemble members chosen for how differently they err outperform those chosen for
+          accuracy alone, bringing a system to within three points of the human-annotator ceiling. For the ChildSafeAds
+          shared task (NLLP 2026), we asked which inputs a compliance monitor actually needs: the free transcript was
+          enough to flag compliance risks in child-facing advertising, while the costly product-page crawl helped only
+          with product categorisation.
+        </p>
+        <p>
+          A second line of work concerns <strong>grounding</strong>: extracting structured records and knowledge graphs
+          from historical and unstructured documents so that every output can be traced to the page it came from. I
+          also take part in interdisciplinary research that brings AI to Indian Knowledge Systems, where careful data
+          collection and measurable indicators come before modelling.
+        </p>
+        <p>
+          Alongside research, I build and run production systems, such as verified-attendance apps with on-device
+          liveness and anti-spoofing checks. Deploying these systems keeps my research tied to real constraints.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="themes-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 id="themes-title">Research themes</h2>
+          <p class="section-head__lede">Each theme lists the questions behind it and the studies or systems where it has been pursued so far.</p>
+        </div>
+      </div>
+      <div class="themes">
+        {
+          researchAreas.map((area, i) => (
+            <article class="theme" id={area.id} aria-labelledby={`${area.id}-title`}>
+              <span class="theme__num mono">{String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <h3 class="theme__title" id={`${area.id}-title`}>{area.title}</h3>
+                <p class="theme__summary">{area.summary}</p>
+                <p class="theme__q-label meta">Questions</p>
+                <ul class="theme__questions">
+                  {area.questions.map((q) => <li>{q}</li>)}
+                </ul>
+                <p class="theme__q-label meta">Pursued in</p>
+                <ul class="keywords theme__links">
+                  {area.research.map((id) => (
+                    <li><a href={`/research/${id}/`}>{titleOf.get(`r:${id}`)}</a></li>
+                  ))}
+                  {area.engineering.map((id) => (
+                    <li><a href={`/engineering/${id}/`}>{titleOf.get(`e:${id}`)}</a></li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="studies-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 id="studies-title">Research studies</h2>
+          <p class="section-head__lede">Status is stated exactly: published, or presented with proceedings forthcoming.</p>
+        </div>
+        <a class="link-arrow" href="/publications/">{publications.length} publications</a>
+      </div>
+      <ul class="ruled">
+        {studies.map((s, i) => <li><ResearchEntry study={s} index={i} /></li>)}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .statement-label {
+    grid-column: span 4;
+  }
+  .statement-title {
+    font-size: var(--step-2);
+  }
+  .statement-body {
+    grid-column: 5 / -1;
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    line-height: 1.7;
+  }
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 5vw, 4rem);
+  }
+  .theme {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--s-4);
+    padding-block: var(--s-5) var(--s-6);
+    border-top: 1px solid var(--border-strong);
+  }
+  @media (max-width: 480px) {
+    /* Number above the title so the theme text uses the full width. */
+    .theme {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-1);
+    }
+  }
+  .theme__num {
+    font-size: var(--step--1);
+    color: var(--science);
+    padding-top: 0.3rem;
+  }
+  .theme__title {
+    font-size: var(--step-2);
+    font-weight: 500;
+  }
+  .theme__summary {
+    margin-top: var(--s-2);
+    color: var(--text-2);
+    font-size: var(--step--1);
+  }
+  .theme__q-label {
+    margin-top: var(--s-4);
+    margin-bottom: var(--s-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .theme__questions {
+    padding-left: 1.1em;
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--text);
+  }
+  .theme__questions li + li {
+    margin-top: var(--s-2);
+  }
+  .theme__links a {
+    color: var(--accent);
+  }
+  @media (max-width: 800px) {
+    .themes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+import { SELF } from '@/lib/format';
+
+interface Props {
+  authors: string[];
+  complete?: boolean;
+}
+const { authors, complete = true } = Astro.props;
+---
+
+<p class="authors">
+  {
+    authors.map((name, i) => (
+      <>
+        {name === SELF ? <strong class="authors__self">{name}</strong> : <span>{name}</span>}
+        {i < authors.length - 1 && (i === authors.length - 2 && complete ? ', and ' : ', ')}
+      </>
+    ))
+  }
+  {!complete && <span class="authors__etal"> et al.</span>}
+</p>
+
+<style>
+  .authors {
+    font-size: var(--step--1);
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+  .authors__self {
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--science);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .authors__etal {
+    font-style: italic;
+  }
+</style>
